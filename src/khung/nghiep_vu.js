@@ -1,0 +1,88 @@
+// Lớp nghiệp vụ của khung app: khởi động, đăng nhập (OTP, đăng nhập lại, đăng nhập thử), chọn thẻ theo vai trò.
+import * as DL from './du_lieu.js';
+import { datToi, toi } from '../chung/phien.js';
+import { docNgayVN } from '../chung/ngay.js';
+
+// Số điện thoại VN → dạng 0xxxxxxxxx (giống hàm chuanHoaSdt của máy chủ); sai → null
+export function chuanSdt(s) {
+  let d = String(s || '').replace(/[\s.()-]/g, '');
+  if (d.startsWith('+84')) d = '0' + d.slice(3); else if (d.startsWith('84') && d.length === 11) d = '0' + d.slice(2);
+  return /^0[35789]\d{8}$/.test(d) ? d : null;
+}
+
+let _cauHinh = {};
+export const cheDoThu = () => _cauHinh.che_do_thu === '1';
+
+// Mở app: kết nối, đọc cấu hình, nếu còn phiên thì nạp hồ sơ. Trả { daDangNhap }.
+export async function khoiDong(cfg) {
+  DL.moKetNoi(cfg);
+  try { _cauHinh = await DL.docCauHinh(); } catch (_) { _cauHinh = {}; }
+  const p = await DL.layPhien();
+  if (!p) return { daDangNhap: false };
+  await napToi();
+  return { daDangNhap: true };
+}
+export async function napToi() { const t = await DL.moToi(); datToi(t); return t; }
+
+// ---- đăng ký bằng OTP ----
+export async function guiMa(sdtNhap) {
+  const sdt = chuanSdt(sdtNhap);
+  if (!sdt) throw new Error('Số điện thoại chưa đúng (10 số, bắt đầu bằng 03, 05, 07, 08, 09)');
+  const r = await DL.guiOtp(sdt);
+  return { sdt, kenh: r.kenh, maThu: r.ma_thu || null };
+}
+export async function xacNhanMa(sdt, ma) {
+  if (!/^\d{6}$/.test(String(ma || '').trim())) throw new Error('Mã gồm 6 chữ số');
+  const r = await DL.xacNhanOtp(sdt, String(ma).trim());
+  await DL.datPhien(r.phien);
+  return napToi();
+}
+// ---- đăng nhập lại: SĐT hoặc mã lịch + ngày sinh ----
+export async function dangNhapLai(dinhDanh, ngaySinhVN) {
+  const d = String(dinhDanh || '').trim();
+  if (!d) throw new Error('Nhập số điện thoại hoặc mã lịch');
+  const ns = docNgayVN(ngaySinhVN);
+  if (!ns) throw new Error('Ngày sinh ghi dạng ngày/tháng/năm, ví dụ 15/03/1985');
+  const r = await DL.dangNhapKhach(chuanSdt(d) || d.toUpperCase(), ns);
+  await DL.datPhien(r.phien);
+  return napToi();
+}
+// ---- đăng nhập thử (chỉ khi máy chủ bật chế độ thử) ----
+export const VAI_THU = [
+  ['khach', 'Khách hàng'], ['cham_soc', 'Chăm sóc KH'], ['to_truong', 'Tổ trưởng'], ['lay_mau', 'Người lấy mẫu'],
+  ['lay_mau_2', 'Người lấy mẫu 2'], ['nhan_mau', 'Nhận mẫu'], ['ke_toan', 'Kế toán'], ['bac_si', 'Bác sĩ'], ['quan_tri', 'Quản trị']
+];
+export async function vaoThu(vai) {
+  const r = await DL.dangNhapThu(vai);
+  await DL.datPhien(r.phien);
+  return napToi();
+}
+export async function thoat() { await DL.dangXuat(); datToi(null); }
+
+// ---- thẻ dưới đáy theo vai trò ----
+// Khách: Lịch của tôi, Đặt lịch, Thông báo, Hồ sơ. Nhân viên: Việc (+ các thẻ theo vai), Thông báo.
+export function dsThe(t = toi()) {
+  if (!t.nhan_vien) {
+    if (!t.khach_hang) return [{ ma: 'ho_so', chu: 'Hồ sơ', hinh: 'nguoi' }];
+    return [{ ma: 'lich_cua_toi', chu: 'Lịch của tôi', hinh: 'lich' }, { ma: 'dat_lich', chu: 'Đặt lịch', hinh: 'cong' },
+      { ma: 'thong_bao', chu: 'Thông báo', hinh: 'chuong' }, { ma: 'ho_so', chu: 'Hồ sơ', hinh: 'nguoi' }];
+  }
+  const v = t.vai_tro || [], the = [];
+  if (v.some(x => ['cham_soc', 'to_truong', 'lay_mau', 'nhan_mau', 'quan_tri'].includes(x))) the.push({ ma: 'viec', chu: 'Việc', hinh: 'viec' });
+  if (v.includes('bac_si')) the.push({ ma: 'tu_van', chu: 'Tư vấn', hinh: 'dt' });
+  if (v.includes('ke_toan')) the.push({ ma: 'thu_tien', chu: 'Thu tiền', hinh: 'tien' });
+  the.push({ ma: 'bao_cao', chu: 'Báo cáo', hinh: 'bieu' });
+  the.push({ ma: 'thong_bao', chu: 'Thông báo', hinh: 'chuong' });
+  if (v.includes('quan_tri')) the.push({ ma: 'quan_tri', chu: 'Quản trị', hinh: 'banh' });
+  return the;
+}
+export const theDau = (t = toi()) => dsThe(t)[0].ma;
+export const tenHienThi = (t = toi()) => (t.nhan_vien && t.nhan_vien.ho_ten) || (t.khach_hang && t.khach_hang.ho_ten) || 'Khách mới';
+
+// ---- thông báo ----
+export async function moThongBao() {
+  const ds = await DL.dsThongBao();
+  return { ds, chuaDoc: ds.filter(x => !x.da_doc).length };
+}
+export const daDoc = id => DL.docThongBao(id);
+export const ghiLoi = (trang, e) => DL.ghiLoi({ nguoi: toi().id, trang, thong_diep: String((e && e.message) || e).slice(0, 500), chi_tiet: String((e && e.stack) || '').slice(0, 2000) });

@@ -95,7 +95,7 @@ App đánh số dạng **chính.phụ.vá**. Giai đoạn làm thử bắt đầ
 - **Phụ (số giữa):** đợt có tính năng mới hoặc đổi cách làm việc. 2.1.3 → 2.2.0.
 - **Chính (số đầu):** đổi lớn (cấu trúc dữ liệu, cách đăng nhập, bỏ chức năng). 2.4.1 → 3.0.0.
 - **Gộp theo đợt:** nhiều chỗ sửa gom vào một đợt phát hành, không phải mỗi lỗi một số. Sửa gấp vì sự cố đang chạy thì mới ra đợt vá riêng.
-- **Cách đổi số:** `tools/bump.sh va|phu|chinh` (hoặc `tools/bump.sh 2.1.0`). Số nằm ở 3 chỗ: `sw.js` (VS), `index.html` (?v= và B), `src/khung/giao_dien.js` (BAN); `tools/kiemtra.sh` chặn nếu lệch hoặc sai dạng.
+- **Cách đổi số:** `tools/bump.sh va|phu|chinh` (hoặc `tools/bump.sh 2.1.0`). Số nằm ở 3 chỗ: `config.js` (BAN), `sw.js` (VS), `index.html` (?v=); `tools/kiemtra.sh` chặn nếu lệch, sai dạng hoặc chưa ghi nhật ký.
 - **Nhật ký:** mỗi đợt ghi vào `docs/NHAT_KY.md`, mới nhất ở trên: số, ngày, mục Sửa lỗi / Thêm / Thay đổi, việc đã làm trên CSDL, cách quay lại.
 - **Tệp SQL của đợt** đặt tên theo số: `supabase/sql/2.1.0_<việc>.sql`, luôn có mục HOÀN TÁC.
 - **Biến PL/pgSQL** có tiền tố `v_` để không trùng tên cột (bài học app QLHC 2.1.0: biến `ref` trùng cột `ref` làm nhắc việc lỗi).

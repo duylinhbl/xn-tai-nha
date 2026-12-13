@@ -1,5 +1,6 @@
 -- Kiểm luồng lịch đặt từ đăng ký đến báo cáo, chạy trong một giao dịch rồi tự hoàn tác bằng RAISE ở cuối.
 -- Kết quả mong đợi: lỗi 'KIEM_XONG ...' (nghĩa là mọi bước qua). Lỗi khác = hỏng.
+-- Dùng SĐT 0909999991 để không đụng khách thử 0900000001 của 0.2.2.
 do $$
 declare
   v_kh uuid := gen_random_uuid(); v_cs uuid := gen_random_uuid(); v_tt uuid := gen_random_uuid();
@@ -11,7 +12,7 @@ begin
   -- tài khoản giả
   insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
   select u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', u::text || '@thu.local',
-         case when u = v_kh then '{"so_dien_thoai":"0900000001"}'::jsonb else '{}'::jsonb end
+         case when u = v_kh then '{"so_dien_thoai":"0909999991"}'::jsonb else '{}'::jsonb end
   from unnest(array[v_kh, v_cs, v_tt, v_lm, v_lm2, v_nm, v_kt, v_bs]) u;
   insert into nhan_vien (id, ho_ten) values (v_cs,'CS Giả'),(v_tt,'TT Giả'),(v_lm,'LM Giả'),(v_lm2,'LM2 Giả'),(v_nm,'NM Giả'),(v_kt,'KT Giả'),(v_bs,'BS Giả');
   insert into nhan_vien_vai_tro values (v_cs,'cham_soc'),(v_tt,'to_truong'),(v_tt,'lay_mau'),(v_lm,'lay_mau'),(v_lm2,'lay_mau'),(v_nm,'nhan_mau'),(v_kt,'ke_toan'),(v_bs,'bac_si');
@@ -81,6 +82,7 @@ begin
   perform lich_dat_giao_mau(v_id);
   begin perform lich_dat_huy(v_id, 'thử'); v_loi := null; exception when others then v_loi := sqlerrm; end;
   if v_loi is null then raise exception 'Hủy được sau khi thu tiền (sai)'; end if;
+  if v_loi not like '%đã giao mẫu%' then raise exception 'Lỗi sai bước chưa hiện tên bước bằng chữ: %', v_loi; end if;
 
   -- 8. kế toán xác nhận tiền; nhận mẫu gõ mã BN
   perform set_config('request.jwt.claims', json_build_object('sub', v_kt)::text, true);
@@ -115,6 +117,15 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_lm)::text, true);
   v_bc := bao_cao_mo(current_date);
   if exists (select 1 from jsonb_array_elements(v_bc->'chi_tiet') x where x->>'ho_ten' <> 'LM Giả') then raise exception 'Người lấy mẫu thấy phần người khác'; end if;
+
+  -- 12. (0.3.0) khách hủy lịch chưa ai nhận thì nhóm chăm sóc được báo
+  perform set_config('request.jwt.claims', json_build_object('sub', v_kh)::text, true);
+  v_lich := lich_dat_dang_ky('1 Đường Thử', current_date + 2, 'chieu', null,
+    (select jsonb_agg(jsonb_build_object('cau_hoi_id', id, 'tra_loi', case kieu when 'co_khong' then '"khong"'::jsonb when 'chon_nhieu' then '["khong_co"]'::jsonb else '"kham_dinh_ky"'::jsonb end))
+       from dm_cau_hoi_suc_khoe where la_bat_buoc), v_dv);
+  perform lich_dat_huy((v_lich->>'id')::uuid, 'bận đột xuất');
+  if not exists (select 1 from thong_bao where lich_dat_id = (v_lich->>'id')::uuid and nguoi_nhan = v_cs and tieu_de like 'Khách hủy%') then
+    raise exception 'Khách hủy lịch chờ gọi mà nhóm chăm sóc không được báo'; end if;
 
   raise exception 'KIEM_XONG: % bước nhật ký, % thông báo', (select count(*) from lich_dat_log where lich_dat_id = v_id), (select count(*) from thong_bao where lich_dat_id = v_id);
 end $$;

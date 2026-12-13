@@ -1,0 +1,29 @@
+# Nhật ký phiên bản — app Xét nghiệm tại nhà
+
+Mới nhất ở trên. Số theo chính.phụ.vá (docs/QUY_UOC.md mục 7). Chưa có bản dùng thật; mọi bản 0.x chỉ chạy trên dữ liệu giả.
+
+## 0.3.0 (13/12/2026)
+
+**Thêm**
+- Giao diện đủ 8 màn hình theo 3 lớp (`src/`): đăng nhập (đăng ký mới bằng OTP, đăng nhập lại bằng SĐT/mã lịch + ngày sinh, nút vào thử theo vai trò khi bật chế độ thử), hồ sơ khách, đặt lịch, lịch của tôi, danh sách và chi tiết lịch đặt cho từng vai trò, kế toán xác nhận tiền, bác sĩ tư vấn, báo cáo tháng, quản trị danh mục và lỗi.
+- Ký xác nhận trên máy nhân viên (khung ký, lưu ảnh vào kho `chu_ky`).
+- Đóng gói `tools/thu_gon.sh`, đổi số bản `tools/bump.sh`, kiểm tra trước khi đẩy `tools/kiemtra.sh`.
+- Kiểm thử: `tests/lop.test.js` (chặn gọi sai lớp), `tests/nghiep_vu.test.js` (luật nghiệp vụ, không cần mạng).
+
+**Sửa lỗi** (`supabase/sql/0.3.0_sua_nho_giao_dien.sql`)
+- Khách hủy lịch chưa có ai nhận: trước đây không ai được báo, nay báo cả nhóm chăm sóc.
+- Báo lỗi sai bước hiện tên bước bằng chữ ("đã giao mẫu") thay vì mã ("da_giao_mau").
+
+**CSDL**: thêm hàm `trang_thai_ten`; thay `lich_dat_lay_de_sua`, `lich_dat_huy`.
+**Quay lại**: chạy lại hai hàm đó trong `0.2.0_buoc_lich_dat.sql`, rồi `drop function trang_thai_ten(text);`. Giao diện quay về commit 0.2.x.
+
+## 0.2.1 – 0.2.2 (13/12/2026)
+- Edge function OTP đổi được kênh (`gia` để thử, `zalo` gửi Zalo ZNS); đăng nhập lại; đăng nhập thử theo vai trò.
+- Bảng `cau_hinh_he_thong` (che_do_thu, otp_kenh). Dữ liệu thử: tài khoản giả các vai trò, 5 lịch đặt mẫu.
+
+## 0.2.0 (13/12/2026)
+- Hàm từng bước lịch đặt (đăng ký → xác nhận → phân việc → nhận việc → chốt DV → khách xác nhận → thu tiền → lấy mẫu → giao mẫu → nhận mẫu), tư vấn, báo cáo tháng, khoá sổ.
+- Kiểm luồng SQL `tests/sql/luong_lich_dat.sql`.
+
+## 0.1.0 (13/12/2026)
+- CSDL khởi tạo 23 bảng, phân quyền theo vai trò, quy ước tên, sơ đồ CSDL.

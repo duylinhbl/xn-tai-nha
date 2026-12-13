@@ -55,7 +55,7 @@ cho_goi ─NV chăm sóc gọi, ghi dịch vụ dự kiến→ da_xac_nhan ─t�
   ─người lấy mẫu bấm Nhận việc→ da_nhan_viec ─chốt dịch vụ, khách xác nhận, khoá→ da_chot_dv
   ─thu tiền (QR hoặc tiền mặt)→ da_thu_tien ─lấy mẫu→ da_lay_mau ─giao về lab→ da_giao_mau
   ─nhân viên nhận mẫu gõ mã BN→ da_nhan_mau
-Bất kỳ bước nào trước da_lay_mau: → huy (có lý do)
+Từ cho_goi đến da_chot_dv (chưa thu tiền): → huy (có lý do). Đã thu tiền thì không hủy trên app.
 ```
 
 ## 4. Ai xem được gì (RLS)
