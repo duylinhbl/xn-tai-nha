@@ -2,6 +2,15 @@
 
 Mới nhất ở trên. Số theo chính.phụ.vá (docs/QUY_UOC.md mục 7). Chưa có bản dùng thật; mọi bản 0.x chỉ chạy trên dữ liệu giả.
 
+## 0.3.1 (13/12/2026)
+
+**Sửa lỗi** (tìm ra khi bấm thử trên xn.benhviencaosudautieng.vn)
+- Thẻ Báo cáo hiện với vai Chăm sóc khách hàng và Nhận mẫu nhưng bấm vào báo không có quyền. Nay chỉ hiện với các vai CSDL cho xem báo cáo (tổ trưởng, người lấy mẫu, bác sĩ, kế toán, quản trị); không mở thêm quyền.
+- Nút Đăng xuất và số phiên bản màu trắng chìm vào hình trang trí sáng góc phải đầu trang. Nay có nền trắng đặc, chữ xanh đậm (tương phản 5,5:1).
+
+**Kiểm thử thêm**: đối chiếu danh sách vai xem báo cáo giữa app và hàm `bao_cao_mo`; kiểm độ tương phản nút Đăng xuất và số phiên bản.
+**CSDL**: không đổi. **Quay lại**: giao diện về commit 0.3.0.
+
 ## 0.3.0 (13/12/2026)
 
 **Thêm**

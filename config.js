@@ -3,5 +3,5 @@
 window.XN_CAU_HINH = {
   URL: 'https://opdvpsmdenbvtsrvuatw.supabase.co',
   KEY: 'sb_publishable_PmcdkMhAVbGMPBWtOgLJqg_6YLrndeU',
-  BAN: '0.3.0'
+  BAN: '0.3.1'
 };

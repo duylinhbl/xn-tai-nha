@@ -8,6 +8,8 @@ import * as KHACH from '../src/khach/nghiep_vu.js';
 import * as LICH from '../src/lich_dat/nghiep_vu.js';
 import * as BC from '../src/bao_cao/nghiep_vu.js';
 import * as QT from '../src/quan_tri/nghiep_vu.js';
+import { VAI_XEM_BAO_CAO } from '../src/chung/nhan.js';
+import { readFileSync, readdirSync } from 'node:fs';
 
 // Máy chủ giả: ghi lại lời gọi rpc
 const goi = [];
@@ -94,4 +96,30 @@ datToi({ id: 'N2', vai_tro: ['ke_toan'], nhan_vien: { ho_ten: 'Trang' } });
 kiem(BC.khoaDuoc({ da_khoa: false }, BC.doiThang(BC.thangMacDinh(), -1)) && !BC.khoaDuoc({ da_khoa: false }, BC.thangMacDinh()), 'kế toán chỉ khoá được tháng đã qua');
 kiem(QT.kiemDichVu({ ten: 'Glucose', ma_his: 'glu', don_gia: '30.670', nhom: 'thuong_quy', hoat_dong: ['1'] }).don_gia === 30670, 'đơn giá có dấu chấm đọc đúng');
 kiem(/Đơn giá/.test(await nem(() => QT.kiemDichVu({ ten: 'Thử', ma_his: 'X', don_gia: '-5', nhom: 'thuong_quy' }))), 'đơn giá âm bị chặn');
+
+console.log('Thẻ Báo cáo khớp phân quyền CSDL (0.3.1)');
+// Lấy danh sách vai trong bản mới nhất của hàm bao_cao_mo trên các tệp SQL
+const thuMucSql = new URL('../supabase/sql/', import.meta.url);
+const vaiCsdl = readdirSync(thuMucSql).filter(f => f.endsWith('.sql')).sort()
+  .map(f => readFileSync(new URL(f, thuMucSql), 'utf8'))
+  .map(sql => (sql.match(/function bao_cao_mo[\s\S]*?co_vai_tro\(array\[([^\]]+)\]\)/) || [])[1]).filter(Boolean).pop();
+const dsVaiCsdl = (vaiCsdl || '').match(/'([a-z_]+)'/g).map(x => x.slice(1, -1)).sort();
+kiem(dsVaiCsdl.join() === [...VAI_XEM_BAO_CAO].sort().join(), 'VAI_XEM_BAO_CAO trùng danh sách vai trong bao_cao_mo: ' + dsVaiCsdl.join());
+for (const v of ['cham_soc', 'to_truong', 'lay_mau', 'nhan_mau', 'bac_si', 'ke_toan', 'quan_tri']) {
+  datToi({ id: 'V-' + v, vai_tro: [v], nhan_vien: { ho_ten: 'Thử' } });
+  const coThe = KHUNG.dsThe().some(t => t.ma === 'bao_cao');
+  kiem(coThe === VAI_XEM_BAO_CAO.includes(v), `vai ${v}: ${coThe ? 'có' : 'không có'} thẻ Báo cáo`);
+}
+datToi({ id: 'V-ks', vai_tro: ['cham_soc', 'nhan_mau'], nhan_vien: { ho_ten: 'Thử' } });
+kiem(KHUNG.dsThe().map(t => t.ma).join() === 'viec,thong_bao', 'chăm sóc kiêm nhận mẫu: Việc, Thông báo');
+
+console.log('Độ tương phản đầu trang (0.3.1)');
+const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+const sang = h => { const c = h.replace('#', '').match(/../g).map(x => parseInt(x, 16) / 255).map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const tuongPhan = (a, b) => { const [l1, l2] = [sang(a), sang(b)].sort((x, y) => y - x); return (l1 + 0.05) / (l2 + 0.05); };
+for (const [chon, ten] of [['header .thoat{', 'nút Đăng xuất'], ['header .hdr-top>small{', 'số phiên bản']]) {
+  const quy = (css.split(chon)[1] || '').split('}')[0];
+  const mau = (quy.match(/(?:^|;)color:(#[0-9A-Fa-f]{6})/) || [])[1], nen = (quy.match(/background:(#[0-9A-Fa-f]{6})/) || [])[1];
+  kiem(mau && nen && tuongPhan(mau, nen) >= 4.5, `${ten}: có nền đặc riêng, tương phản ${mau && nen ? tuongPhan(mau, nen).toFixed(1) : '?'}:1 (cần ≥ 4.5) để không chìm vào hình trang trí`);
+}
 ket('Kiểm nghiệp vụ');

@@ -107,6 +107,45 @@
   };
   var tien = (n) => Math.round(Number(n) || 0).toLocaleString("vi-VN") + " đ";
 
+  // src/chung/nhan.js
+  var TRANG_THAI = {
+    cho_goi: "Chờ gọi xác nhận",
+    da_xac_nhan: "Đã xác nhận, chờ phân việc",
+    da_phan_viec: "Đã phân việc, chờ nhận",
+    da_nhan_viec: "Đã nhận việc",
+    da_chot_dv: "Đã chốt dịch vụ, chờ thu tiền",
+    da_thu_tien: "Đã thu tiền, chờ lấy mẫu",
+    da_lay_mau: "Đã lấy mẫu",
+    da_giao_mau: "Mẫu đang về lab",
+    da_nhan_mau: "Lab đã nhận mẫu",
+    huy: "Đã hủy"
+  };
+  var THU_TU_BUOC = ["cho_goi", "da_xac_nhan", "da_phan_viec", "da_nhan_viec", "da_chot_dv", "da_thu_tien", "da_lay_mau", "da_giao_mau", "da_nhan_mau"];
+  var BUOI = { sang: "Sáng", chieu: "Chiều" };
+  var GIOI_TINH = { nam: "Nam", nu: "Nữ" };
+  var NHOM_DV = { thuong_quy: "Thường quy", tam_soat: "Tầm soát", cao_cap: "Chuyên sâu" };
+  var HINH_THUC = { qr: "Chuyển khoản QR", tien_mat: "Tiền mặt" };
+  var TRANG_THAI_TIEN = { cho_xac_nhan: "Chờ kế toán xác nhận", da_xac_nhan: "Kế toán đã xác nhận", huy: "Đã hủy" };
+  var VAI_XEM_BAO_CAO = ["to_truong", "ke_toan", "quan_tri", "lay_mau", "bac_si"];
+  var VAI_BAO_CAO = { thuc_hien: "Người lấy mẫu", bac_si: "Bác sĩ tư vấn", benh_vien: "Bệnh viện giữ lại" };
+  var HANH_DONG = {
+    dang_ky: "Khách đăng ký",
+    xac_nhan: "Chăm sóc xác nhận",
+    phan_viec: "Phân việc",
+    nhan_viec: "Nhận việc",
+    chot_dv: "Khách xác nhận dịch vụ",
+    mo_khoa_dv: "Mở khoá dịch vụ",
+    thu_tien: "Thu tiền",
+    xac_nhan_tien: "Kế toán xác nhận tiền",
+    lay_mau: "Lấy mẫu",
+    giao_mau: "Giao mẫu về lab",
+    nhan_mau: "Lab nhận mẫu",
+    huy: "Hủy lịch",
+    sua: "Sửa"
+  };
+  var PHAN_HOI = { hai_long: "Hài lòng", chua_hai_long: "Chưa hài lòng" };
+  var nhan = (bang, ma) => bang && bang[ma] || ma || "";
+
   // src/khung/nghiep_vu.js
   function chuanSdt(s) {
     let d = String(s || "").replace(/[\s.()-]/g, "");
@@ -188,7 +227,7 @@
     if (v.some((x) => ["cham_soc", "to_truong", "lay_mau", "nhan_mau", "quan_tri"].includes(x))) the.push({ ma: "viec", chu: "Việc", hinh: "viec" });
     if (v.includes("bac_si")) the.push({ ma: "tu_van", chu: "Tư vấn", hinh: "dt" });
     if (v.includes("ke_toan")) the.push({ ma: "thu_tien", chu: "Thu tiền", hinh: "tien" });
-    the.push({ ma: "bao_cao", chu: "Báo cáo", hinh: "bieu" });
+    if (v.some((x) => VAI_XEM_BAO_CAO.includes(x))) the.push({ ma: "bao_cao", chu: "Báo cáo", hinh: "bieu" });
     the.push({ ma: "thong_bao", chu: "Thông báo", hinh: "chuong" });
     if (v.includes("quan_tri")) the.push({ ma: "quan_tri", chu: "Quản trị", hinh: "banh" });
     return the;
@@ -379,44 +418,6 @@
     const daXong = (l) => ["da_nhan_mau", "huy"].includes(l.trang_thai);
     return { dang: ds4.filter((l) => !daXong(l)), xong: ds4.filter(daXong).reverse() };
   }
-
-  // src/chung/nhan.js
-  var TRANG_THAI = {
-    cho_goi: "Chờ gọi xác nhận",
-    da_xac_nhan: "Đã xác nhận, chờ phân việc",
-    da_phan_viec: "Đã phân việc, chờ nhận",
-    da_nhan_viec: "Đã nhận việc",
-    da_chot_dv: "Đã chốt dịch vụ, chờ thu tiền",
-    da_thu_tien: "Đã thu tiền, chờ lấy mẫu",
-    da_lay_mau: "Đã lấy mẫu",
-    da_giao_mau: "Mẫu đang về lab",
-    da_nhan_mau: "Lab đã nhận mẫu",
-    huy: "Đã hủy"
-  };
-  var THU_TU_BUOC = ["cho_goi", "da_xac_nhan", "da_phan_viec", "da_nhan_viec", "da_chot_dv", "da_thu_tien", "da_lay_mau", "da_giao_mau", "da_nhan_mau"];
-  var BUOI = { sang: "Sáng", chieu: "Chiều" };
-  var GIOI_TINH = { nam: "Nam", nu: "Nữ" };
-  var NHOM_DV = { thuong_quy: "Thường quy", tam_soat: "Tầm soát", cao_cap: "Chuyên sâu" };
-  var HINH_THUC = { qr: "Chuyển khoản QR", tien_mat: "Tiền mặt" };
-  var TRANG_THAI_TIEN = { cho_xac_nhan: "Chờ kế toán xác nhận", da_xac_nhan: "Kế toán đã xác nhận", huy: "Đã hủy" };
-  var VAI_BAO_CAO = { thuc_hien: "Người lấy mẫu", bac_si: "Bác sĩ tư vấn", benh_vien: "Bệnh viện giữ lại" };
-  var HANH_DONG = {
-    dang_ky: "Khách đăng ký",
-    xac_nhan: "Chăm sóc xác nhận",
-    phan_viec: "Phân việc",
-    nhan_viec: "Nhận việc",
-    chot_dv: "Khách xác nhận dịch vụ",
-    mo_khoa_dv: "Mở khoá dịch vụ",
-    thu_tien: "Thu tiền",
-    xac_nhan_tien: "Kế toán xác nhận tiền",
-    lay_mau: "Lấy mẫu",
-    giao_mau: "Giao mẫu về lab",
-    nhan_mau: "Lab nhận mẫu",
-    huy: "Hủy lịch",
-    sua: "Sửa"
-  };
-  var PHAN_HOI = { hai_long: "Hài lòng", chua_hai_long: "Chưa hài lòng" };
-  var nhan = (bang, ma) => bang && bang[ma] || ma || "";
 
   // src/chung/the_lich.js
   var MAU = {

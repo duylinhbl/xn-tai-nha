@@ -15,6 +15,8 @@ export const VAI_TRO = {
   cham_soc: 'Chăm sóc khách hàng', to_truong: 'Tổ trưởng xét nghiệm', lay_mau: 'Người lấy mẫu', nhan_mau: 'Nhận mẫu tại lab',
   bac_si: 'Bác sĩ tư vấn', ke_toan: 'Kế toán', quan_tri: 'Quản trị'
 };
+// Vai được mở báo cáo tháng. Phải khớp danh sách trong hàm bao_cao_mo trên CSDL (tests/nghiep_vu.test.js đối chiếu).
+export const VAI_XEM_BAO_CAO = ['to_truong', 'ke_toan', 'quan_tri', 'lay_mau', 'bac_si'];
 export const VAI_BAO_CAO = { thuc_hien: 'Người lấy mẫu', bac_si: 'Bác sĩ tư vấn', benh_vien: 'Bệnh viện giữ lại' };
 export const HANH_DONG = {
   dang_ky: 'Khách đăng ký', xac_nhan: 'Chăm sóc xác nhận', phan_viec: 'Phân việc', nhan_viec: 'Nhận việc', chot_dv: 'Khách xác nhận dịch vụ',

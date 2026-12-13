@@ -2,6 +2,7 @@
 import * as DL from './du_lieu.js';
 import { datToi, toi } from '../chung/phien.js';
 import { docNgayVN } from '../chung/ngay.js';
+import { VAI_XEM_BAO_CAO } from '../chung/nhan.js';
 
 // Số điện thoại VN → dạng 0xxxxxxxxx (giống hàm chuanHoaSdt của máy chủ); sai → null
 export function chuanSdt(s) {
@@ -71,7 +72,7 @@ export function dsThe(t = toi()) {
   if (v.some(x => ['cham_soc', 'to_truong', 'lay_mau', 'nhan_mau', 'quan_tri'].includes(x))) the.push({ ma: 'viec', chu: 'Việc', hinh: 'viec' });
   if (v.includes('bac_si')) the.push({ ma: 'tu_van', chu: 'Tư vấn', hinh: 'dt' });
   if (v.includes('ke_toan')) the.push({ ma: 'thu_tien', chu: 'Thu tiền', hinh: 'tien' });
-  the.push({ ma: 'bao_cao', chu: 'Báo cáo', hinh: 'bieu' });
+  if (v.some(x => VAI_XEM_BAO_CAO.includes(x))) the.push({ ma: 'bao_cao', chu: 'Báo cáo', hinh: 'bieu' });
   the.push({ ma: 'thong_bao', chu: 'Thông báo', hinh: 'chuong' });
   if (v.includes('quan_tri')) the.push({ ma: 'quan_tri', chu: 'Quản trị', hinh: 'banh' });
   return the;
