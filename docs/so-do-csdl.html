@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sơ đồ CSDL app xét nghiệm tại nhà</title>
+<meta name="claude:search" content="Sơ đồ cơ sở dữ liệu của ứng dụng xét nghiệm lấy mẫu tại nhà: các bảng, quan hệ, trạng thái một lịch đặt và quy ước đặt tên. Người xem đọc sơ đồ, đối chiếu từ điển tên và các điểm cần chốt. Trang trắng, màu xanh lá bệnh viện, sơ đồ khối có mũi tên.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11181b);--ink:light-dark(#12261f,#eceff1);--mut:light-dark(#5a6f64,#a7b4b9);--pri:light-dark(#007a35,#4fc46f);--soft:light-dark(#f2f8f4,#1c2a22);--line:light-dark(#d5dbd7,#3a484e);--nhay:light-dark(#9a3324,#e59187);--nhay-nen:light-dark(#faefec,#3a2a27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Be Vietnam Pro',system-ui,sans-serif;overflow-x:clip}
+header{background:var(--pri);color:#fff;padding:28px 16px 22px}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.08;margin:0 0 8px}
+header p{margin:0;max-width:70ch;opacity:.95}
+h2{font-size:24px;line-height:1.2;margin:40px 0 10px;color:var(--pri)}
+figure{margin:20px 0 0}figcaption{color:var(--mut);font-size:14px;margin-top:6px}
+svg{width:100%;height:auto;display:block;color:var(--ink)}
+.box{fill:var(--bg);stroke:var(--line);stroke-width:1.5}.chinh{fill:var(--soft);stroke:var(--pri);stroke-width:2.5}
+.nhay{fill:var(--nhay-nen);stroke:var(--nhay);stroke-width:2}
+.t{font:600 14px 'Be Vietnam Pro',sans-serif;fill:currentColor}.c{font:12px 'Be Vietnam Pro',sans-serif;fill:var(--mut)}
+.n{font:600 12px 'Be Vietnam Pro',sans-serif;fill:var(--nhay)}
+.a{stroke:var(--mut);stroke-width:1.4;fill:none}.al{font:11px 'Be Vietnam Pro',sans-serif;fill:var(--mut)}
+.buoc{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;padding:0;list-style:none}
+.buoc li{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px}
+.buoc li b{display:block;color:var(--pri);font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:14px}code{font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--pri);overflow-wrap:anywhere}
+.can{background:var(--soft);border-left:4px solid var(--pri);padding:14px 16px;border-radius:6px;margin:12px 0}
+.can ol{margin:6px 0 0;padding-left:20px}.can li{margin:6px 0}
+footer{color:var(--mut);font-size:14px;padding:40px 0 30px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header><div class="w"><h1>Mọi bước xoay quanh một bảng: lịch đặt</h1>
+<p>Cơ sở dữ liệu app xét nghiệm tại nhà, bản 0.1.0 ngày 13/12/2026. 23 bảng đã tạo trên máy làm thử, chỉ có dữ liệu giả. Ghi dữ liệu đi qua hàm từng bước, nên không ai nhảy cóc được thứ tự chốt dịch vụ, thu tiền, lấy mẫu.</p></div></header>
+<main class="w">
+<figure>
+<svg viewBox="0 0 1000 560" role="img" aria-label="Sơ đồ quan hệ: bảng lịch đặt ở giữa, nối với khách hàng, nhân viên, dịch vụ, câu trả lời sức khỏe, nhật ký, thanh toán, tư vấn, kỳ báo cáo và phiếu kết quả">
+<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" opacity=".55"/></marker></defs>
+<!-- trung tâm -->
+<rect class="chinh" x="370" y="200" width="260" height="150" rx="12"/>
+<text class="t" x="500" y="228" text-anchor="middle" style="font-size:17px">lich_dat</text>
+<text class="c" x="500" y="250" text-anchor="middle">ma_lich · ngay_hen · buoi_hen</text>
+<text class="c" x="500" y="270" text-anchor="middle">trang_thai · la_khoa_dich_vu</text>
+<text class="c" x="500" y="290" text-anchor="middle">nguoi_cham_soc · nguoi_lay_mau · nguoi_nhan_mau</text>
+<text class="c" x="500" y="310" text-anchor="middle">tien_xet_nghiem + tien_phu_thu = tong_tien</text>
+<text class="c" x="500" y="330" text-anchor="middle">ma_bn_his · cau_hinh_phu_thu_id</text>
+<!-- trái trên: khách -->
+<rect class="box" x="20" y="30" width="230" height="86" rx="10"/><text class="t" x="35" y="56">khach_hang</text><text class="c" x="35" y="76">ho_ten · ngay_sinh · so_dien_thoai</text><text class="c" x="35" y="94">so_cccd · dia_chi</text>
+<rect class="box" x="20" y="140" width="230" height="56" rx="10"/><text class="t" x="35" y="164">khach_hang_dong_y</text><text class="c" x="35" y="184">→ dm_dieu_khoan (phiên bản)</text>
+<line class="a" x1="135" y1="140" x2="135" y2="118" marker-end="url(#m)"/>
+<path class="a" d="M250 80 H310 V230 H368" marker-end="url(#m)"/><text class="al" x="258" y="74">đặt lịch</text>
+<!-- phải trên: nhân viên -->
+<rect class="box" x="750" y="30" width="230" height="86" rx="10"/><text class="t" x="765" y="56">nhan_vien</text><text class="c" x="765" y="76">ho_ten · hoat_dong</text><text class="c" x="765" y="94">+ nhan_vien_vai_tro</text>
+<text class="c" x="750" y="134">cham_soc · to_truong · lay_mau ·</text><text class="c" x="750" y="150">nhan_mau · bac_si · ke_toan · quan_tri</text>
+<path class="a" d="M750 80 H690 V240 H632" marker-end="url(#m)"/><text class="al" x="640" y="74">3 người phụ trách</text>
+<!-- trái giữa: dịch vụ -->
+<rect class="box" x="20" y="230" width="230" height="56" rx="10"/><text class="t" x="35" y="254">dm_dich_vu</text><text class="c" x="35" y="274">ma_his · nhom · don_gia</text>
+<rect class="box" x="20" y="310" width="290" height="70" rx="10"/><text class="t" x="35" y="334">lich_dat_dich_vu</text><text class="c" x="35" y="354">giai_doan: khach_chon → du_kien → chot</text><text class="c" x="35" y="370">chốt thì giữ don_gia lúc đó</text>
+<line class="a" x1="135" y1="288" x2="135" y2="308" marker-end="url(#m)"/>
+<line class="a" x1="312" y1="330" x2="368" y2="310" marker-end="url(#m)"/>
+<!-- dưới trái: nhạy cảm + log -->
+<rect class="nhay" x="20" y="410" width="290" height="70" rx="10"/><text class="t" x="35" y="434">lich_dat_tra_loi</text><text class="n" x="35" y="454">sức khỏe: chỉ xem qua suc_khoe_xem()</text><text class="c" x="35" y="470">mỗi lần xem ghi xem_suc_khoe_log</text>
+<line class="a" x1="312" y1="440" x2="420" y2="352" marker-end="url(#m)"/>
+<rect class="box" x="340" y="420" width="220" height="60" rx="10"/><text class="t" x="355" y="444">lich_dat_log</text><text class="c" x="355" y="464">ai, làm bước gì, lúc nào</text>
+<line class="a" x1="470" y1="418" x2="480" y2="352" marker-end="url(#m)"/>
+<!-- dưới phải: tiền, tư vấn, báo cáo -->
+<rect class="box" x="590" y="400" width="190" height="80" rx="10"/><text class="t" x="605" y="424">thanh_toan</text><text class="c" x="605" y="444">qr | tien_mat</text><text class="c" x="605" y="460">Kế toán xác nhận tay</text>
+<line class="a" x1="640" y1="398" x2="580" y2="352" marker-end="url(#m)"/>
+<rect class="box" x="790" y="400" width="190" height="80" rx="10"/><text class="t" x="805" y="424">tu_van</text><text class="c" x="805" y="444">nguoi_tu_van · phan_hoi</text><text class="c" x="805" y="460">la_goi_them</text>
+<path class="a" d="M860 398 V370 H632" marker-end="url(#m)"/>
+<rect class="box" x="750" y="200" width="230" height="70" rx="10"/><text class="t" x="765" y="224">ky_bao_cao + _ct</text><text class="c" x="765" y="244">khoá sổ tháng, chụp tiền hưởng</text><text class="c" x="765" y="260">14% người lấy mẫu · 6% bác sĩ/BV</text>
+<line class="a" x1="748" y1="250" x2="632" y2="270" marker-end="url(#m)"/>
+<rect class="box" x="750" y="290" width="230" height="56" rx="10"/><text class="t" x="765" y="314">phieu_ket_qua</text><text class="c" x="765" y="334">khớp theo ma_bn_his (kênh khác ghi)</text>
+<line class="a" x1="748" y1="318" x2="632" y2="318" marker-end="url(#m)"/>
+<text class="c" x="20" y="530">Hệ thống: thong_bao · thiet_bi (thông báo đẩy) · otp_ma (chỉ lưu mã đã băm) · dang_nhap_log (sai 5 lần khoá 15 phút) · loi_app · cau_hinh_phu_thu (20/14/6, 24 giờ)</text>
+</svg>
+<figcaption>Mũi tên chỉ khoá ngoại về bảng lịch đặt. Ô màu đỏ là dữ liệu nhạy cảm.</figcaption>
+</figure>
+
+<h2>Một lịch đặt đi qua 9 bước, không bước nào nhảy cóc</h2>
+<ol class="buoc">
+<li><b>cho_goi</b>Khách đăng ký, OTP</li><li><b>da_xac_nhan</b>NV chăm sóc gọi, ghi dịch vụ dự kiến</li><li><b>da_phan_viec</b>Tổ trưởng chỉ định</li><li><b>da_nhan_viec</b>Người lấy mẫu bấm Nhận việc</li><li><b>da_chot_dv</b>Chốt dịch vụ, khách xác nhận, khoá</li><li><b>da_thu_tien</b>QR hoặc tiền mặt</li><li><b>da_lay_mau</b>Ghi mã lịch lên ống</li><li><b>da_giao_mau</b>Giao về lab</li><li><b>da_nhan_mau</b>Gõ mã BN của HIS</li>
+</ol>
+<p>Hủy được ở mọi bước trước khi lấy mẫu, phải ghi lý do. Mở khoá dịch vụ đã chốt chỉ tổ trưởng làm, có lý do, ghi vào nhật ký.</p>
+
+<h2>Một khái niệm một tên, giống nhau từ CSDL tới màn hình</h2>
+<table class="stack"><thead><tr><th>Khái niệm</th><th>Trong CSDL</th><th>Trong code</th></tr></thead><tbody>
+<tr><td>Một lần lấy mẫu tại nhà</td><td><code>lich_dat</code></td><td><code>lichDat</code></td></tr>
+<tr><td>Mã ghi lên ống mẫu</td><td><code>ma_lich</code> (XN2612-00001)</td><td><code>maLich</code></td></tr>
+<tr><td>Người lấy mẫu, cũng là người thực hiện hưởng 14%</td><td><code>nguoi_lay_mau</code></td><td><code>nguoiLayMau</code></td></tr>
+<tr><td>Dịch vụ trong bảng giá HIS</td><td><code>dm_dich_vu.don_gia</code></td><td><code>dichVu</code></td></tr>
+<tr><td>Dịch vụ khách chọn, dự kiến, đã chốt</td><td><code>lich_dat_dich_vu.giai_doan</code></td><td><code>giaiDoan</code></td></tr>
+<tr><td>Mã bệnh nhân HIS</td><td><code>ma_bn_his</code></td><td><code>maBnHis</code></td></tr>
+<tr><td>Bác sĩ gọi tư vấn</td><td><code>tu_van.nguoi_tu_van</code></td><td><code>nguoiTuVan</code></td></tr>
+</tbody></table>
+<p>Quy ước giữ nguyên app QLHC: chữ thường không dấu, bảng số ít, khoá ngoại <code>&lt;bang&gt;_id</code>, người theo vai <code>nguoi_&lt;vai&gt;</code>, thời điểm <code>&lt;hanh_dong&gt;_luc</code>, đúng sai <code>la_ / da_ / co_</code>, danh mục <code>dm_</code>, nhật ký <code>_log</code>, biến PL/pgSQL <code>v_</code>, tham số <code>p_</code>.</p>
+
+<h2>Hai điểm cần anh chốt trước khi dựng màn hình</h2>
+<div class="can"><ol>
+<li>Mỗi số điện thoại là một khách. Người nhà đặt hộ cho cha mẹ thì cha mẹ cần số riêng. Nếu muốn một số đặt cho nhiều người, tôi thêm bảng người được lấy mẫu dưới tài khoản đó.</li>
+<li>Số CCCD đang lưu đầy đủ để người lấy mẫu đối chiếu tại nhà. Có thể chỉ lưu 4 số cuối cho an toàn hơn, đối chiếu bằng mắt với thẻ thật.</li>
+</ol></div>
+</main>
+<footer class="w">Máy làm thử Supabase xn-tai-nha, khu vực Singapore, chỉ dữ liệu giả. Giá trong danh mục là giá tạm, đồng bộ từ HIS trước khi dùng thật.</footer>
+</body></html>
