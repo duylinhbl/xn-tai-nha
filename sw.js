@@ -1,6 +1,6 @@
 // Service worker: trang luôn hỏi mạng trước (để nhận bản mới), tệp tĩnh lấy kho đệm trước rồi cập nhật ngầm.
-// Gọi máy chủ dữ liệu (supabase.co) không đi qua đây. Đổi VS mỗi lần ra bản (tools/bump.sh làm việc này).
-const VS = '0.3.1', V = 'xn-v' + VS;
+// Gọi máy chủ dữ liệu (api-xn) không đi qua đây. Đổi VS mỗi lần ra bản (tools/bump.sh làm việc này).
+const VS = '0.4.0', V = 'xn-v' + VS;
 const F = ['./', 'index.html', 'app.min.js', 'style.min.css', 'ui-kit/components.css', 'config.js', 'manifest.json', 'icon.svg', 'logo.png',
   'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'supabase.js', '591.supabase.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V)

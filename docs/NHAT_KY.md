@@ -2,6 +2,17 @@
 
 Mới nhất ở trên. Số theo chính.phụ.vá (docs/QUY_UOC.md mục 7). Chưa có bản dùng thật; mọi bản 0.x chỉ chạy trên dữ liệu giả.
 
+## 0.4.0 (18/12/2026)
+
+**Thay đổi**
+- App chuyển sang máy chủ trong nước VNETWORK: dữ liệu ở `https://api-xn.benhviencaosudautieng.vn` (Supabase tự dựng, ngăn `/srv/xn`). Giao diện vẫn ở xn.benhviencaosudautieng.vn.
+- Vẫn chế độ thử, OTP kênh giả, chỉ dữ liệu giả. Chưa bật Zalo OTP.
+- Người đang đăng nhập bản cũ phải đăng nhập lại một lần (phiên cũ thuộc máy chủ cloud).
+
+**Kiểm thử**: trên máy chủ chạy `may-chu/xn/dung-xn.sh`: kiểm luồng lịch đặt SQL đạt; HTTPS auth, REST, edge function đạt; đường quản trị bị chặn từ ngoài; chạy thử 9 vai bằng tài khoản giả + khách vãng lai: 10/10 đạt.
+**CSDL**: không đổi (nạp đủ 0.1.0 → 0.3.0 lên máy chủ mới, kèm dữ liệu giả).
+**Quay lại**: trong `config.js` đổi URL về `https://opdvpsmdenbvtsrvuatw.supabase.co`, KEY về khoá publishable cũ của dự án cloud (xem bản 0.3.1), chạy `tools/bump.sh va`. Dự án cloud vẫn giữ nguyên.
+
 ## 0.3.1 (13/12/2026)
 
 **Sửa lỗi** (tìm ra khi bấm thử trên xn.benhviencaosudautieng.vn)
