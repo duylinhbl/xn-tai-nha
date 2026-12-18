@@ -2,6 +2,16 @@
 
 Mới nhất ở trên. Số theo chính.phụ.vá (docs/QUY_UOC.md mục 7). Chưa có bản dùng thật; mọi bản 0.x chỉ chạy trên dữ liệu giả.
 
+## 0.4.1 (18/12/2026)
+
+**Thay đổi**
+- Đổi sang logo mới VRG Rubber Dầu Tiếng (hình lá xanh). Đầu trang, màn đăng nhập, biểu tượng trên màn hình điện thoại (cả loại bo tròn của Android), biểu tượng tab trình duyệt đều dùng hình lá trên nền trắng; bỏ logo DRC cũ.
+- Màu chủ đạo theo màu logo: xanh logo #329140 cho hình và vạch trang trí; nút, liên kết dùng #2A7936 (chữ trắng 5,4:1); tiêu đề #1F5B28 (8,1:1). Chế độ tối: #58C568. Thanh trình duyệt (theme_color) #2A7936.
+- Nguồn logo: tệp "logo copy.png" (logo dọc) trong thư mục Drive Thiết kế ấn phẩm. Sinh lại biểu tượng: `python3 tools/tao_icon.py <logo dọc .png> .`
+
+**Kiểm thử**: tools/kiemtra.sh; chụp màn đăng nhập và màn Việc trên điện thoại (500px) và máy tính (1280px) sau khi lên trang.
+**CSDL**: không đổi. **Quay lại**: giao diện về commit 0.4.0 (4ce9fe7).
+
 ## 0.4.0 (18/12/2026)
 
 **Thay đổi**
