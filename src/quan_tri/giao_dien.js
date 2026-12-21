@@ -8,7 +8,7 @@ import { app as A } from '../chung/ung_dung.js';
 let _ds = [], _ns = { ds: [], loi: null, nguon: '' }, _tim = '', _loc = 'co_vai';
 export async function veQuanTri() {
   const l = A().luot(); khung().innerHTML = dangTai();
-  const [ds, loi, ch, ns] = await Promise.all([NV.dsDichVu(), NV.dsLoi(), NV.cauHinh(), NV.moNhanSu().catch(e => ({ ds: [], loi: e }))]);
+  const [ds, loi, ch, ns, lsGia] = await Promise.all([NV.dsDichVu(), NV.dsLoi(), NV.cauHinh(), NV.moNhanSu().catch(e => ({ ds: [], loi: e })), NV.dsLichSuGia()]);
   if (l !== A().luot()) return;
   _ds = ds; _ns = ns;
   khung().innerHTML = `<div class="card"><h3>Cấu hình</h3><dl class="dl2"><dt>Chế độ</dt><dd>${ch.cheDoThu ? '<span class="tag amb">Bản thử</span>' : '<span class="tag grn">Dùng thật</span>'}</dd><dt>Gửi OTP</dt><dd>${esc(ch.kenhOtp)}</dd></dl></div>
@@ -21,12 +21,16 @@ export async function veQuanTri() {
       <label>Tìm<input id="tim-ns" value="${esc(_tim)}" placeholder="Tên hoặc số điện thoại" autocomplete="off"></label>
       <div class="uk-seg" role="tablist"><button data-loc="co_vai" class="${_loc === 'co_vai' ? 'uk-on' : ''}">Đang có vai</button><button data-loc="tat_ca" class="${_loc === 'tat_ca' ? 'uk-on' : ''}">Tất cả</button><button data-loc="bac_si" class="${_loc === 'bac_si' ? 'uk-on' : ''}">Bác sĩ</button></div>
       <div id="loc-nghe"></div><div id="ds-ns" class="ds"></div></div>`}
-    <div class="muc"><b>Bảng giá dịch vụ</b><button class="sec nho" id="them">Thêm</button></div>
+    <div class="muc"><b>Bảng giá dịch vụ</b><span><button class="sec nho" id="nap-his">Nạp từ HIS</button> <button class="sec nho" id="them">Thêm</button></span></div>
+    <input type="file" id="tep-his" accept=".xlsx,.txt,.tsv,.csv" hidden>
     <div class="uk-tablewrap"><table class="uk-table"><thead><tr><th>Mã HIS</th><th>Tên</th><th>Nhóm</th><th>Giá DV</th><th>Giá khách</th><th></th></tr></thead><tbody>
     ${ds.map(d => `<tr class="${d.hoat_dong ? '' : 'tat'}" data-dv="${d.id}"><td>${esc(d.ma_his)}</td><td>${esc(d.ten)}</td><td>${nhan(NHOM_DV, d.nhom)}</td><td class="n">${tien(d.don_gia)}</td><td class="n">${tien(d.gia)}</td><td>${d.hoat_dong ? '' : '<span class="tag">Tắt</span>'}</td></tr>`).join('')}</tbody></table></div>
+    ${lsGia.length ? `<details class="card nk"><summary>Lịch sử giá (${lsGia.length})</summary><ol>${lsGia.map(g => `<li>${esc(g.ma_his)}: ${g.gia_cu == null ? '' : tien(g.gia_cu) + ' → '}${tien(g.gia_moi)} · ${g.nguon === 'nap_his' ? 'HIS' : 'Sửa tay'} · ${gioVN(g.luc)}</li>`).join('')}</ol></details>` : ''}
     <div class="muc"><b>Lỗi app gần đây</b><span>${loi.length}</span></div>
     ${loi.length ? '<div class="ds">' + loi.map(x => `<div class="vr"><i></i><div class="n"><h3>${esc(x.thong_diep)}</h3><span class="mut">${esc(x.trang || '')} · ${gioVN(x.luc)}</span></div></div>`).join('') + '</div>' : '<div class="ds"><div class="ds-trong">Chưa có lỗi nào.</div></div>'}`;
   $('#them').onclick = () => suaDv(null);
+  $('#nap-his').onclick = () => $('#tep-his').click();
+  $('#tep-his').onchange = ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) napHis(f); };
   const luuNgay = async () => {
     try { await NV.luuNgayTuVan($('#t7').checked, $('#cn').checked); toast('Đã lưu'); }
     catch (e) { toast(e.message); veQuanTri(); }
@@ -49,6 +53,21 @@ async function suaDv(id) {
     kiem: f => { try { NV.kiemDichVu(f); return null; } catch (e) { return e.message; } } });
   if (!r) return;
   try { await NV.luuDichVu(id, r); toast('Đã lưu'); A().moThe('quan_tri'); } catch (e) { toast(e.message); }
+}
+
+// Nạp giá từ tệp HIS: đọc, so với bảng giá, xem trước, xác nhận
+async function napHis(tep) {
+  let kq;
+  try { kq = NV.soSanhGiaHis(_ds, await NV.docTepHis(await tep.arrayBuffer(), tep.name)); } catch (e) { toast(e.message); return; }
+  const bang = ds => `<div class="uk-tablewrap"><table class="uk-table"><thead><tr><th>Mã HIS</th><th>Tên</th><th>Cũ</th><th>Mới</th></tr></thead><tbody>${ds.map(x => `<tr><td>${esc(x.ma_his)}</td><td>${esc(x.ten)}</td><td class="n">${tien(x.gia_cu)}</td><td class="n">${tien(x.gia_moi)}</td></tr>`).join('')}</tbody></table></div>`;
+  const ten = ds => esc(ds.map(x => x.ma_his + ' ' + x.ten).join(', '));
+  const r = await hop({ tieu: 'Nạp giá từ HIS', nut: kq.doi.length ? 'Cập nhật' : 'Đóng',
+    noiDung: `<p class="mut">${esc(tep.name)}</p><dl class="dl2"><dt>Đổi giá</dt><dd>${kq.doi.length}</dd><dt>Không đổi</dt><dd>${kq.giu}</dd></dl>
+      ${kq.doi.length ? bang(kq.doi) : ''}
+      ${kq.thieu.length ? `<p><b>Không có trong tệp (${kq.thieu.length}):</b> ${ten(kq.thieu)}</p>` : ''}
+      ${kq.ngung.length ? `<p><b>HIS ngừng dùng (${kq.ngung.length}):</b> ${ten(kq.ngung)}</p>` : ''}` });
+  if (!r || !kq.doi.length) return;
+  try { const x = await NV.napGiaHis(kq.doi, tep.name); toast('Đã cập nhật ' + x.so_doi + ' giá'); A().moThe('quan_tri'); } catch (e) { toast(e.message); }
 }
 
 // ---- Nhân sự và vai cấp trong app ----

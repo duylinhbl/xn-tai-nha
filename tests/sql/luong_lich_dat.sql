@@ -17,7 +17,7 @@ begin
   insert into nhan_vien (id, ho_ten) values (v_cs,'CS Giả'),(v_tt,'TT Giả'),(v_lm,'LM Giả'),(v_lm2,'LM2 Giả'),(v_nm,'NM Giả'),(v_kt,'KT Giả'),(v_bs,'BS Giả');
   insert into nhan_vien_vai_tro values (v_cs,'cham_soc'),(v_tt,'to_truong'),(v_tt,'lay_mau'),(v_lm,'lay_mau'),(v_lm2,'lay_mau'),(v_nm,'nhan_mau'),(v_kt,'ke_toan'),(v_bs,'bac_si');
   select max(id) into v_dk from dm_dieu_khoan;
-  select array_agg(id) into v_dv from dm_dich_vu where ma_his in ('GIA-CTM','GIA-GLU');
+  select array_agg(id) into v_dv from dm_dich_vu where ma_his in ('XN_0042','XN_0008');
   if coalesce(array_length(v_dv,1),0) <> 2 then raise exception 'Danh mục thử không khớp: %', v_dv; end if;
 
   -- 1. khách khai hồ sơ + đăng ký
@@ -60,11 +60,11 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_lm)::text, true);
   perform lich_dat_nhan_viec(v_id);
   v_tien := lich_dat_chot_dv(v_id, v_dv);
-  -- (0.5.1) giá khách = Giá DV × 1,2 làm tròn lên nghìn: CTM 55.000 → 66.000, Glucose 30.670 → 37.000; tổng 103.000
+  -- (0.5.2, giá HIS) giá khách = Giá DV × 1,2 làm tròn lên nghìn: CTM 56.550 → 68.000, Glucose 29.120 → 35.000; tổng 103.000
   if (v_tien->>'tien_xet_nghiem')::numeric <> 85670 or (v_tien->>'tien_phu_thu')::numeric <> 17330 or (v_tien->>'tong_tien')::numeric <> 103000 then
     raise exception 'Tính tiền sai: %', v_tien; end if;
-  if (select string_agg(gia_khach::text, ',' order by gia_khach) from lich_dat_dich_vu where lich_dat_id = v_id and giai_doan = 'chot') <> '37000,66000'
-     or not exists (select 1 from jsonb_array_elements(lich_dat_mo(v_id)->'dich_vu') x where x->>'giai_doan' = 'chot' and (x->>'gia')::numeric = 37000) then
+  if (select string_agg(gia_khach::text, ',' order by gia_khach) from lich_dat_dich_vu where lich_dat_id = v_id and giai_doan = 'chot') <> '35000,68000'
+     or not exists (select 1 from jsonb_array_elements(lich_dat_mo(v_id)->'dich_vu') x where x->>'giai_doan' = 'chot' and (x->>'gia')::numeric = 35000) then
     raise exception 'Giá khách từng dịch vụ sai'; end if;
   begin perform lich_dat_thu_tien(v_id, 'qr'); v_loi := null; exception when others then v_loi := sqlerrm; end;
   if v_loi is null then raise exception 'Thu tiền trước khi khách xác nhận (sai thứ tự)'; end if;

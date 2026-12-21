@@ -2,6 +2,8 @@
 import * as DL from './du_lieu.js';
 import { VAI_TRO, nhan } from '../chung/nhan.js';
 import { ngayVN } from '../chung/ngay.js';
+import { docBang } from '../chung/doc_bang.js';
+const khongDau = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 export const dsDichVu = () => DL.dsDichVu();
 export function kiemDichVu(f) {
   const ten = String(f.ten || '').trim(), ma_his = String(f.ma_his || '').trim().toUpperCase();
@@ -14,6 +16,54 @@ export function kiemDichVu(f) {
 }
 export const luuDichVu = (id, f) => { const g = kiemDichVu(f); return id ? DL.suaDichVu(id, g) : DL.themDichVu(g); };
 export const dsLoi = () => DL.dsLoi();
+
+// ---- Nạp bảng giá từ tệp xuất danh mục dịch vụ của HIS (.xlsx hoặc .txt tab) ----
+// Giá DV = cột GIAVIENPHI (không dùng GIABHYT). Chỉ đổi giá mã HIS đã có trong app; không thêm, không xoá dịch vụ.
+export const COT_HIS = { ma: 'MADICHVU', ten: 'TENDICHVU', gia: 'GIAVIENPHI', trangThai: 'TRANGTHAIDICHVU' };
+const docSoTien = s => {
+  const g = String(s ?? '').trim().replace(/\s/g, '');
+  if (!g) return null;
+  const n = /^\d{1,3}([.,]\d{3})+$/.test(g) ? Number(g.replace(/[.,]/g, '')) : Number(g.replace(',', '.'));
+  return Number.isFinite(n) ? Math.round(n) : NaN;
+};
+export function docDongHis(dong) {
+  const i = dong.findIndex(r => r.some(o => String(o).trim().toUpperCase() === COT_HIS.ma));
+  if (i < 0) throw new Error('Tệp không có cột ' + COT_HIS.ma);
+  const tieu = dong[i].map(o => String(o).trim().toUpperCase()), vt = k => tieu.indexOf(COT_HIS[k]);
+  if (vt('gia') < 0) throw new Error('Tệp không có cột ' + COT_HIS.gia);
+  const ds = [], co = new Set();
+  for (const r of dong.slice(i + 1)) {
+    const ma = String(r[vt('ma')] ?? '').trim().toUpperCase();
+    if (!ma) continue;
+    if (co.has(ma)) throw new Error('Trùng mã ' + ma);
+    co.add(ma);
+    const gia = docSoTien(r[vt('gia')]);
+    if (Number.isNaN(gia) || gia < 0) throw new Error('Giá không hợp lệ: ' + ma);
+    const tt = vt('trangThai') < 0 ? '' : khongDau(r[vt('trangThai')]).trim();
+    ds.push({ ma_his: ma, ten: String(r[vt('ten')] ?? '').trim(), gia_dv: gia || null, dang_dung: !tt.startsWith('khong') });
+  }
+  if (!ds.length) throw new Error('Tệp không có dòng nào');
+  return ds;
+}
+export const docTepHis = async (buf, ten) => docDongHis(await docBang(buf, ten));
+// So bảng giá app với tệp HIS: doi (đổi giá), giu (không đổi), thieu (không có trong tệp hoặc giá 0), ngung (HIS ghi không sử dụng)
+export function soSanhGiaHis(dsApp, dsHis) {
+  const his = new Map(dsHis.map(x => [x.ma_his, x]));
+  const kq = { doi: [], giu: 0, thieu: [], ngung: [] };
+  for (const d of dsApp) {
+    const h = his.get(String(d.ma_his).trim().toUpperCase());
+    if (!h || !h.gia_dv) { kq.thieu.push(d); continue; }
+    if (!h.dang_dung) kq.ngung.push(d);
+    if (Number(d.don_gia) !== h.gia_dv) kq.doi.push({ id: d.id, ma_his: d.ma_his, ten: d.ten, gia_cu: Number(d.don_gia), gia_moi: h.gia_dv });
+    else kq.giu++;
+  }
+  return kq;
+}
+export async function napGiaHis(doi, tenTep) {
+  if (!doi.length) throw new Error('Không có giá thay đổi');
+  return DL.napGiaHis(doi.map(x => ({ ma_his: x.ma_his, gia: x.gia_moi })), String(tenTep || '').slice(0, 200));
+}
+export const dsLichSuGia = () => DL.dsLichSuGia().catch(() => []);
 export async function cauHinh() {
   const ds = await DL.docCauHinh();
   const g = Object.fromEntries(ds.map(x => [x.khoa, x.gia_tri]));
@@ -29,7 +79,6 @@ export const luuNgayTuVan = (thu7, chuNhat) => DL.luuNgayTuVan(!!thu7, !!chuNhat
 export const VAI_NOI_BO = ['nhan_mau', 'bac_si', 'quan_tri'];
 const VAI_QLHC = { xn_to_truong: 'to_truong', xn_tu_van: 'cham_soc', xn_lay_mau: 'lay_mau', xn_ke_toan: 'ke_toan' };
 export const tenVaiQlhc = ma => nhan(VAI_TRO, VAI_QLHC[ma]) || ma;
-const khongDau = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 export async function moNhanSu() {
   const r = await DL.dsNhanSu();
   return { nguon: r.nguon, ds: r.nhan_su || [], coNghe: !!r.co_cot_nghe };

@@ -2,6 +2,16 @@
 
 Mới nhất ở trên. Số theo chính.phụ.vá (docs/QUY_UOC.md mục 7). Chưa có bản dùng thật; mọi bản 0.x chỉ chạy trên dữ liệu giả.
 
+## 0.5.2 (21/12/2026)
+
+**Thêm**
+- Quản trị: nút "Nạp từ HIS" ở bảng giá. Chọn tệp xuất danh mục dịch vụ của HIS (.xlsx hoặc .txt tab), app so theo mã HIS, xem trước dòng đổi giá, mã không có trong tệp, mã HIS ngừng dùng, rồi cập nhật. Giá DV = cột GIAVIENPHI (anh Linh chốt 21/12). Chỉ đổi giá mã đã có trong app, không thêm, không xoá dịch vụ.
+- Nhật ký giá: mọi lần đổi Giá DV (nạp tệp hoặc sửa tay) ghi vào `dm_dich_vu_gia_log`; Quản trị xem 30 lần gần nhất.
+- Đọc .xlsx không cần thư viện ngoài (`src/chung/doc_bang.js`).
+- Danh mục thật từ HIS (tệp xuất 21/12, Giá DV = GIAVIENPHI): thay 31 mã giả GIA-… bằng mã HIS (sửa tại chỗ, giữ id, lịch cũ không gãy, giá đã chốt giữ nguyên), thêm 7: Nhóm máu Rh(D), Sàng lọc trước sinh XN_62, NIPT 3/4/7/26/TWINS. Tổng 38. Chọn tạm, anh chưa chốt: CRP, AFP, CEA, PSA mã test nhanh; HBV XNLK_13; HCV XNLK_15; NIPT không lấy bản "+". Kế toán chỉnh giá sau khi họp soát xét.
+
+**CSDL**: `0.5.2_nap_gia_his.sql` (bảng `dm_dich_vu_gia_log`, trigger `dm_dich_vu_ghi_gia`, hàm `dm_dich_vu_nap_gia`), `0.5.2_thay_gia_that.sql` (danh mục thật). Bài kiểm mới `tests/sql/nap_gia_his.sql`. Nạp máy chủ trước rồi mới đưa giao diện 0.5.2 lên.
+
 ## 0.5.1 (21/12/2026)
 
 **Đổi**

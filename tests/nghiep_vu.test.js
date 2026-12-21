@@ -277,4 +277,58 @@ for (const [chon, ten] of [['header .thoat{', 'nút Đăng xuất'], ['header .h
   const mau = (quy.match(/(?:^|;)color:(#[0-9A-Fa-f]{6})/) || [])[1], nen = (quy.match(/background:(#[0-9A-Fa-f]{6})/) || [])[1];
   kiem(mau && nen && tuongPhan(mau, nen) >= 4.5, `${ten}: có nền đặc riêng, tương phản ${mau && nen ? tuongPhan(mau, nen).toFixed(1) : '?'}:1 (cần ≥ 4.5) để không chìm vào hình trang trí`);
 }
+console.log('Nạp bảng giá từ HIS (0.5.2)');
+{
+  const { deflateRawSync } = await import('node:zlib');
+  // Dựng tệp .xlsx nhỏ (zip, nén deflate) giống tệp HIS xuất
+  const zip = tep => {
+    const phan = [], muc = []; let o = 0;
+    for (const [ten, chu] of Object.entries(tep)) {
+      const tb = Buffer.from(ten), goc = Buffer.from(chu), nen = deflateRawSync(goc);
+      const dau = Buffer.alloc(30); dau.writeUInt32LE(0x04034b50, 0); dau.writeUInt16LE(8, 8); dau.writeUInt32LE(nen.length, 18); dau.writeUInt32LE(goc.length, 22); dau.writeUInt16LE(tb.length, 26);
+      const cd = Buffer.alloc(46); cd.writeUInt32LE(0x02014b50, 0); cd.writeUInt16LE(8, 10); cd.writeUInt32LE(nen.length, 20); cd.writeUInt32LE(goc.length, 24); cd.writeUInt16LE(tb.length, 28); cd.writeUInt32LE(o, 42);
+      phan.push(dau, tb, nen); muc.push(cd, tb); o += 30 + tb.length + nen.length;
+    }
+    const cdb = Buffer.concat(muc), het = Buffer.alloc(22); het.writeUInt32LE(0x06054b50, 0); het.writeUInt16LE(muc.length / 2, 8); het.writeUInt16LE(muc.length / 2, 10); het.writeUInt32LE(cdb.length, 12); het.writeUInt32LE(o, 16);
+    return new Uint8Array(Buffer.concat([...phan, cdb, het]));
+  };
+  const ss = ['MADICHVU', 'TENDICHVU', 'GIABHYT', 'GIAVIENPHI', 'TRANGTHAIDICHVU', 'XN_0008', 'Định lượng Glucose [Máu]', 'Su dung', 'XN_0029', 'HIV Ab test nhanh & <nhanh>', 'Khong su dung'];
+  const o = (r, i) => `<c r="${r}" t="s"><v>${i}</v></c>`, so = (r, v) => `<c r="${r}"><v>${v}</v></c>`;
+  const xml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const xlsx = zip({
+    'xl/workbook.xml': '<workbook><sheets><sheet name="xetnghiem" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Type="ws" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/sharedStrings.xml': '<sst>' + ss.map(s => `<si><t>${xml(s)}</t></si>`).join('') + '</sst>',
+    'xl/worksheets/sheet1.xml': '<worksheet><sheetData>'
+      + `<row r="1">${o('A1', 0)}${o('B1', 1)}${o('C1', 2)}${o('D1', 3)}${o('E1', 4)}</row>`
+      + `<row r="2">${o('A2', 5)}${o('B2', 6)}${so('C2', 22400)}${so('D2', 29120)}${o('E2', 7)}</row>`
+      + `<row r="3">${o('A3', 8)}${o('B3', 9)}${so('D3', 73250)}${o('E3', 10)}</row>`
+      + '</sheetData></worksheet>' });
+  const dsX = await QT.docTepHis(xlsx, 'xetnghiem.xlsx');
+  kiem(dsX.length === 2 && dsX[0].ma_his === 'XN_0008' && dsX[0].gia_dv === 29120 && dsX[0].dang_dung && dsX[1].ten === 'HIV Ab test nhanh & <nhanh>' && !dsX[1].dang_dung,
+    'đọc .xlsx: lấy GIAVIENPHI, không lấy GIABHYT; ô trống bỏ qua; nhận "Khong su dung"');
+  // Tệp chữ tab như HIS xuất ra .txt (có dòng tiêu đề trang tính phía trên)
+  const txt = new TextEncoder().encode('## Sheet: xetnghiem\n\nDICHVUID\tMADICHVU\tTENDICHVU\tGIABHYT\tGIAYEUCAU\tGIAVIENPHI\tTRANGTHAIDICHVU\n'
+    + '1\tXN_0008\tGlucose\t22400\t29120\t29120\tSu dung\n2\txn_0042\tCông thức máu\t43500\t56550\t56.550\tSu dung\n3\tXNLK_09\tNIPT Pro\t0\t0\t5980000\tSu dung\n4\tKSK_1\tKSK\t0\t0\t0\tSu dung\n');
+  const dsT = await QT.docTepHis(txt, 'xetnghiem.txt');
+  kiem(dsT.length === 4 && dsT[1].ma_his === 'XN_0042' && dsT[1].gia_dv === 56550 && dsT[2].gia_dv === 5980000 && dsT[3].gia_dv === null,
+    'đọc .txt tab: mã viết hoa, "56.550" đọc đúng, giá 0 coi như chưa có giá');
+  kiem(/MADICHVU/.test(await nem(() => QT.docTepHis(new TextEncoder().encode('A\tB\n1\t2\n'), 'x.txt'))), 'tệp không có cột MADICHVU bị chặn');
+  kiem(/Trùng mã/.test(await nem(() => QT.docDongHis([['MADICHVU', 'GIAVIENPHI'], ['X1', '1000'], ['x1', '2000']]))), 'trùng mã bị chặn');
+  kiem(/Giá không hợp lệ/.test(await nem(() => QT.docDongHis([['MADICHVU', 'GIAVIENPHI'], ['X1', 'abc']]))), 'giá chữ bị chặn');
+  kiem(/xlsx/.test(await nem(() => QT.docTepHis(new Uint8Array([0xd0, 0xcf]), 'cu.xls'))), 'tệp .xls cũ: báo lưu lại .xlsx');
+  // So với bảng giá app
+  const app = [{ id: 1, ma_his: 'XN_0008', ten: 'Glucose', don_gia: 30670 }, { id: 2, ma_his: 'XN_0042', ten: 'Công thức máu', don_gia: 56550 },
+    { id: 3, ma_his: 'GIA-PSA', ten: 'PSA', don_gia: 120000 }, { id: 4, ma_his: 'KSK_1', ten: 'KSK', don_gia: 1 }];
+  const kq = QT.soSanhGiaHis(app, dsT.concat({ ma_his: 'XN_0029', gia_dv: 73250, dang_dung: false }));
+  kiem(kq.doi.length === 1 && kq.doi[0].gia_cu === 30670 && kq.doi[0].gia_moi === 29120 && kq.giu === 1 && kq.thieu.map(x => x.ma_his).join() === 'GIA-PSA,KSK_1',
+    'so sánh: 1 đổi giá, 1 không đổi, 2 không có trong tệp hoặc giá 0');
+  kiem(QT.soSanhGiaHis([{ id: 9, ma_his: 'XN_0029', don_gia: 1 }], [{ ma_his: 'XN_0029', gia_dv: 73250, dang_dung: false }]).ngung.length === 1, 'mã HIS ngừng dùng được báo');
+  goi.length = 0;
+  datMayChu({ rpc: async (ten, ts) => { goi.push([ten, ts]); return { data: { so_doi: 1 }, error: null }; } });
+  await QT.napGiaHis(kq.doi, 'xetnghiem.txt');
+  kiem(goi[0][0] === 'dm_dich_vu_nap_gia' && JSON.stringify(goi[0][1]) === '{"p_ds":[{"ma_his":"XN_0008","gia":29120}],"p_ten_tep":"xetnghiem.txt"}', 'nạp: dm_dich_vu_nap_gia chỉ gửi dòng đổi giá');
+  kiem(/Không có giá thay đổi/.test(await nem(() => QT.napGiaHis([], 'x'))), 'không có dòng đổi thì không gửi');
+}
+
 ket('Kiểm nghiệp vụ');

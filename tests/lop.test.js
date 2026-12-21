@@ -13,7 +13,7 @@ for (const m of man) {
   const saiGd = nhap(gd).filter(x => !gdChoPhep.test(x));
   kiem(!saiGd.length, `${m}/giao_dien chỉ import nghiệp vụ và tiện ích giao diện${saiGd.length ? ' — sai: ' + saiGd : ''}`);
   kiem(!goiMay.test(gd), `${m}/giao_dien không gọi máy chủ`);
-  const saiNv = nhap(nv).filter(x => !/^(\.\/du_lieu\.js|\.\.\/chung\/(ngay|phien|nhan)\.js)$/.test(x));
+  const saiNv = nhap(nv).filter(x => !/^(\.\/du_lieu\.js|\.\.\/chung\/(ngay|phien|nhan|doc_bang)\.js)$/.test(x));
   kiem(!saiNv.length, `${m}/nghiep_vu chỉ import dữ liệu và tiện ích thuần${saiNv.length ? ' — sai: ' + saiNv : ''}`);
   kiem(!goiMay.test(nv), `${m}/nghiep_vu không gọi máy chủ`);
   kiem(!/\b(document|window|innerHTML|localStorage)\b/.test(nv), `${m}/nghiep_vu không đụng màn hình`);
@@ -25,7 +25,7 @@ for (const m of man) {
 for (const f of fs.readdirSync(path.join(src, 'chung'))) {
   const s = fs.readFileSync(path.join(src, 'chung', f), 'utf8');
   if (f !== 'may_chu.js') kiem(!goiMay.test(s), `chung/${f} không gọi máy chủ`);
-  if (['ngay.js', 'phien.js', 'nhan.js'].includes(f)) kiem(!/\b(document|window)\b/.test(s), `chung/${f} thuần, không đụng màn hình`);
+  if (['ngay.js', 'phien.js', 'nhan.js', 'doc_bang.js'].includes(f)) kiem(!/\b(document|window)\b/.test(s), `chung/${f} thuần, không đụng màn hình`);
 }
 // Chỉ du_lieu import may_chu
 const tatCa = man.flatMap(m => ['giao_dien', 'nghiep_vu'].map(l => path.join(src, m, l + '.js')));

@@ -1390,6 +1390,8 @@
   var dsDichVu = async () => lay(await mayChu().from("dm_dich_vu").select("id, ma_his, ten, nhom, don_gia, gia, can_tu_van, hoat_dong").order("nhom").order("ten"));
   var suaDichVu = async (id, giaTri) => lay(await mayChu().from("dm_dich_vu").update(giaTri).eq("id", id));
   var themDichVu = async (giaTri) => lay(await mayChu().from("dm_dich_vu").insert(giaTri));
+  var napGiaHis = (ds4, tenTep) => goiHam("dm_dich_vu_nap_gia", { p_ds: ds4, p_ten_tep: tenTep });
+  var dsLichSuGia = async () => lay(await mayChu().from("dm_dich_vu_gia_log").select("id, ma_his, gia_cu, gia_moi, nguon, ten_tep, luc").order("luc", { ascending: false }).limit(30));
   var dsLoi = async () => lay(await mayChu().from("loi_app").select("id, luc, trang, thong_diep").order("luc", { ascending: false }).limit(50));
   var docCauHinh2 = async () => lay(await mayChu().from("cau_hinh_he_thong").select("khoa, gia_tri"));
   var gioHanhChinh4 = () => goiHam("gio_hanh_chinh");
@@ -1397,7 +1399,114 @@
   var dsNhanSu = () => goiDichVu("nhan-su-ds", {});
   var luuVaiNoiBo = (nguonId, vai) => goiHam("vai_noi_bo_luu", { p_nguon_id: nguonId, p_vai: vai });
 
+  // src/chung/doc_bang.js
+  var u16 = (b, i) => b[i] | b[i + 1] << 8;
+  var u32 = (b, i) => (b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24) >>> 0;
+  function mucLucZip(b) {
+    let e = -1;
+    for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (u32(b, i) === 101010256) {
+      e = i;
+      break;
+    }
+    if (e < 0) throw new Error("Tệp Excel hỏng");
+    const so = u16(b, e + 10), m = /* @__PURE__ */ new Map();
+    let p = u32(b, e + 16);
+    for (let k = 0; k < so; k++) {
+      if (u32(b, p) !== 33639248) throw new Error("Tệp Excel hỏng");
+      const kieu = u16(b, p + 10), nen = u32(b, p + 20), dl = u16(b, p + 28), dx = u16(b, p + 30), dc = u16(b, p + 32), dau = u32(b, p + 42);
+      m.set(new TextDecoder().decode(b.subarray(p + 46, p + 46 + dl)), { kieu, nen, dau });
+      p += 46 + dl + dx + dc;
+    }
+    return m;
+  }
+  async function layTepZip(b, m, ten) {
+    const t = m.get(ten);
+    if (!t) return null;
+    if (u32(b, t.dau) !== 67324752) throw new Error("Tệp Excel hỏng");
+    const bd = t.dau + 30 + u16(b, t.dau + 26) + u16(b, t.dau + 28), du = b.subarray(bd, bd + t.nen);
+    if (t.kieu === 0) return new TextDecoder().decode(du);
+    if (t.kieu !== 8) throw new Error("Tệp Excel nén kiểu lạ");
+    const s = new Blob([du]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new TextDecoder().decode(await new Response(s).arrayBuffer());
+  }
+  var boMa = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, x) => x[0] === "#" ? String.fromCodePoint(x[1] === "x" || x[1] === "X" ? parseInt(x.slice(2), 16) : +x.slice(1)) : { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[x.toLowerCase()]);
+  var chuTrong = (xml) => [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => boMa(m[1])).join("");
+  var thuocTinh = (the, ten) => {
+    const m = the.match(new RegExp("\\s" + ten + '="([^"]*)"'));
+    return m ? boMa(m[1]) : null;
+  };
+  var cot = (r) => {
+    let n = 0;
+    for (const c of r.replace(/\d+$/, "")) n = n * 26 + c.charCodeAt(0) - 64;
+    return n - 1;
+  };
+  async function docXlsx(b) {
+    const m = mucLucZip(b);
+    const wb = await layTepZip(b, m, "xl/workbook.xml");
+    if (!wb) throw new Error("Không phải tệp Excel");
+    const rid = thuocTinh((wb.match(/<sheet\s[^>]*>/) || [""])[0], "r:id");
+    const rels = await layTepZip(b, m, "xl/_rels/workbook.xml.rels") || "";
+    const rel = [...rels.matchAll(/<Relationship\s[^>]*>/g)].map((x) => x[0]).find((x) => thuocTinh(x, "Id") === rid);
+    let dich = rel ? thuocTinh(rel, "Target") : "worksheets/sheet1.xml";
+    dich = dich.startsWith("/") ? dich.slice(1) : "xl/" + dich;
+    const ws = await layTepZip(b, m, dich);
+    if (!ws) throw new Error("Tệp Excel không có trang tính");
+    const ss = await layTepZip(b, m, "xl/sharedStrings.xml");
+    const chung = ss ? [...ss.matchAll(/<si>([\s\S]*?)<\/si>/g)].map((x) => chuTrong(x[1])) : [];
+    const dong2 = [];
+    for (const r of ws.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>|<row\b[^>]*\/>/g)) {
+      const o = [];
+      for (const c of (r[1] || "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const the = "<c" + c[1] + ">", kieu = thuocTinh(the, "t"), viTri = thuocTinh(the, "r"), than = c[2] || "";
+        const v = (than.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+        const gt = kieu === "s" ? chung[+v] ?? "" : kieu === "inlineStr" ? chuTrong(than) : v == null ? "" : boMa(v);
+        o[viTri ? cot(viTri) : o.length] = gt;
+      }
+      dong2.push(Array.from(o, (x) => x ?? ""));
+    }
+    return dong2;
+  }
+  function giaiMaChu(b) {
+    if (b[0] === 255 && b[1] === 254) return new TextDecoder("utf-16le").decode(b.subarray(2));
+    if (b[0] === 254 && b[1] === 255) return new TextDecoder("utf-16be").decode(b.subarray(2));
+    return new TextDecoder("utf-8").decode(b).replace(/^\uFEFF/, "");
+  }
+  function tachCsv(dong2, d) {
+    const o = [];
+    let cur = "", ngoac = false;
+    for (let i = 0; i < dong2.length; i++) {
+      const c = dong2[i];
+      if (ngoac) {
+        if (c === '"') {
+          if (dong2[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else ngoac = false;
+        } else cur += c;
+      } else if (c === '"') ngoac = true;
+      else if (c === d) {
+        o.push(cur);
+        cur = "";
+      } else cur += c;
+    }
+    o.push(cur);
+    return o;
+  }
+  function docChu(chu) {
+    const dong2 = chu.split(/\r?\n/).filter((x) => x.trim() !== "");
+    const mau = dong2.slice(0, 20).join("\n");
+    const d = mau.includes("	") ? "	" : mau.split(";").length > mau.split(",").length ? ";" : ",";
+    return dong2.map((x) => d === "	" ? x.split("	") : tachCsv(x, d));
+  }
+  async function docBang(buf, ten = "") {
+    const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    if (/\.xls$/i.test(ten)) throw new Error("Tệp .xls cũ: lưu lại dạng .xlsx");
+    if (b[0] === 80 && b[1] === 75) return docXlsx(b);
+    return docChu(giaiMaChu(b));
+  }
+
   // src/quan_tri/nghiep_vu.js
+  var khongDau = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
   var dsDichVu2 = () => dsDichVu();
   function kiemDichVu(f) {
     const ten = String(f.ten || "").trim(), ma_his = String(f.ma_his || "").trim().toUpperCase();
@@ -1413,6 +1522,53 @@
     return id ? suaDichVu(id, g) : themDichVu(g);
   };
   var dsLoi2 = () => dsLoi();
+  var COT_HIS = { ma: "MADICHVU", ten: "TENDICHVU", gia: "GIAVIENPHI", trangThai: "TRANGTHAIDICHVU" };
+  var docSoTien = (s) => {
+    const g = String(s ?? "").trim().replace(/\s/g, "");
+    if (!g) return null;
+    const n = /^\d{1,3}([.,]\d{3})+$/.test(g) ? Number(g.replace(/[.,]/g, "")) : Number(g.replace(",", "."));
+    return Number.isFinite(n) ? Math.round(n) : NaN;
+  };
+  function docDongHis(dong2) {
+    const i = dong2.findIndex((r) => r.some((o) => String(o).trim().toUpperCase() === COT_HIS.ma));
+    if (i < 0) throw new Error("Tệp không có cột " + COT_HIS.ma);
+    const tieu = dong2[i].map((o) => String(o).trim().toUpperCase()), vt = (k) => tieu.indexOf(COT_HIS[k]);
+    if (vt("gia") < 0) throw new Error("Tệp không có cột " + COT_HIS.gia);
+    const ds4 = [], co2 = /* @__PURE__ */ new Set();
+    for (const r of dong2.slice(i + 1)) {
+      const ma = String(r[vt("ma")] ?? "").trim().toUpperCase();
+      if (!ma) continue;
+      if (co2.has(ma)) throw new Error("Trùng mã " + ma);
+      co2.add(ma);
+      const gia = docSoTien(r[vt("gia")]);
+      if (Number.isNaN(gia) || gia < 0) throw new Error("Giá không hợp lệ: " + ma);
+      const tt = vt("trangThai") < 0 ? "" : khongDau(r[vt("trangThai")]).trim();
+      ds4.push({ ma_his: ma, ten: String(r[vt("ten")] ?? "").trim(), gia_dv: gia || null, dang_dung: !tt.startsWith("khong") });
+    }
+    if (!ds4.length) throw new Error("Tệp không có dòng nào");
+    return ds4;
+  }
+  var docTepHis = async (buf, ten) => docDongHis(await docBang(buf, ten));
+  function soSanhGiaHis(dsApp, dsHis) {
+    const his = new Map(dsHis.map((x) => [x.ma_his, x]));
+    const kq = { doi: [], giu: 0, thieu: [], ngung: [] };
+    for (const d of dsApp) {
+      const h = his.get(String(d.ma_his).trim().toUpperCase());
+      if (!h || !h.gia_dv) {
+        kq.thieu.push(d);
+        continue;
+      }
+      if (!h.dang_dung) kq.ngung.push(d);
+      if (Number(d.don_gia) !== h.gia_dv) kq.doi.push({ id: d.id, ma_his: d.ma_his, ten: d.ten, gia_cu: Number(d.don_gia), gia_moi: h.gia_dv });
+      else kq.giu++;
+    }
+    return kq;
+  }
+  async function napGiaHis2(doi, tenTep) {
+    if (!doi.length) throw new Error("Không có giá thay đổi");
+    return napGiaHis(doi.map((x) => ({ ma_his: x.ma_his, gia: x.gia_moi })), String(tenTep || "").slice(0, 200));
+  }
+  var dsLichSuGia2 = () => dsLichSuGia().catch(() => []);
   async function cauHinh() {
     const ds4 = await docCauHinh2();
     const g = Object.fromEntries(ds4.map((x) => [x.khoa, x.gia_tri]));
@@ -1428,7 +1584,6 @@
   var VAI_NOI_BO = ["nhan_mau", "bac_si", "quan_tri"];
   var VAI_QLHC = { xn_to_truong: "to_truong", xn_tu_van: "cham_soc", xn_lay_mau: "lay_mau", xn_ke_toan: "ke_toan" };
   var tenVaiQlhc = (ma) => nhan(VAI_TRO, VAI_QLHC[ma]) || ma;
-  var khongDau = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
   async function moNhanSu() {
     const r = await dsNhanSu();
     return { nguon: r.nguon, ds: r.nhan_su || [], coNghe: !!r.co_cot_nghe };
@@ -1466,7 +1621,7 @@
   async function veQuanTri() {
     const l = app().luot();
     khung().innerHTML = dangTai();
-    const [ds4, loi, ch, ns] = await Promise.all([dsDichVu2(), dsLoi2(), cauHinh(), moNhanSu().catch((e) => ({ ds: [], loi: e }))]);
+    const [ds4, loi, ch, ns, lsGia] = await Promise.all([dsDichVu2(), dsLoi2(), cauHinh(), moNhanSu().catch((e) => ({ ds: [], loi: e })), dsLichSuGia2()]);
     if (l !== app().luot()) return;
     _ds = ds4;
     _ns = ns;
@@ -1480,12 +1635,20 @@
       <label>Tìm<input id="tim-ns" value="${esc(_tim)}" placeholder="Tên hoặc số điện thoại" autocomplete="off"></label>
       <div class="uk-seg" role="tablist"><button data-loc="co_vai" class="${_loc === "co_vai" ? "uk-on" : ""}">Đang có vai</button><button data-loc="tat_ca" class="${_loc === "tat_ca" ? "uk-on" : ""}">Tất cả</button><button data-loc="bac_si" class="${_loc === "bac_si" ? "uk-on" : ""}">Bác sĩ</button></div>
       <div id="loc-nghe"></div><div id="ds-ns" class="ds"></div></div>`}
-    <div class="muc"><b>Bảng giá dịch vụ</b><button class="sec nho" id="them">Thêm</button></div>
+    <div class="muc"><b>Bảng giá dịch vụ</b><span><button class="sec nho" id="nap-his">Nạp từ HIS</button> <button class="sec nho" id="them">Thêm</button></span></div>
+    <input type="file" id="tep-his" accept=".xlsx,.txt,.tsv,.csv" hidden>
     <div class="uk-tablewrap"><table class="uk-table"><thead><tr><th>Mã HIS</th><th>Tên</th><th>Nhóm</th><th>Giá DV</th><th>Giá khách</th><th></th></tr></thead><tbody>
     ${ds4.map((d) => `<tr class="${d.hoat_dong ? "" : "tat"}" data-dv="${d.id}"><td>${esc(d.ma_his)}</td><td>${esc(d.ten)}</td><td>${nhan(NHOM_DV, d.nhom)}</td><td class="n">${tien(d.don_gia)}</td><td class="n">${tien(d.gia)}</td><td>${d.hoat_dong ? "" : '<span class="tag">Tắt</span>'}</td></tr>`).join("")}</tbody></table></div>
+    ${lsGia.length ? `<details class="card nk"><summary>Lịch sử giá (${lsGia.length})</summary><ol>${lsGia.map((g) => `<li>${esc(g.ma_his)}: ${g.gia_cu == null ? "" : tien(g.gia_cu) + " → "}${tien(g.gia_moi)} · ${g.nguon === "nap_his" ? "HIS" : "Sửa tay"} · ${gioVN(g.luc)}</li>`).join("")}</ol></details>` : ""}
     <div class="muc"><b>Lỗi app gần đây</b><span>${loi.length}</span></div>
     ${loi.length ? '<div class="ds">' + loi.map((x) => `<div class="vr"><i></i><div class="n"><h3>${esc(x.thong_diep)}</h3><span class="mut">${esc(x.trang || "")} · ${gioVN(x.luc)}</span></div></div>`).join("") + "</div>" : '<div class="ds"><div class="ds-trong">Chưa có lỗi nào.</div></div>'}`;
     $("#them").onclick = () => suaDv(null);
+    $("#nap-his").onclick = () => $("#tep-his").click();
+    $("#tep-his").onchange = (ev) => {
+      const f = ev.target.files[0];
+      ev.target.value = "";
+      if (f) napHis(f);
+    };
     const luuNgay = async () => {
       try {
         await luuNgayTuVan2($("#t7").checked, $("#cn").checked);
@@ -1533,6 +1696,33 @@
     try {
       await luuDichVu(id, r);
       toast("Đã lưu");
+      app().moThe("quan_tri");
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+  async function napHis(tep) {
+    let kq;
+    try {
+      kq = soSanhGiaHis(_ds, await docTepHis(await tep.arrayBuffer(), tep.name));
+    } catch (e) {
+      toast(e.message);
+      return;
+    }
+    const bang = (ds4) => `<div class="uk-tablewrap"><table class="uk-table"><thead><tr><th>Mã HIS</th><th>Tên</th><th>Cũ</th><th>Mới</th></tr></thead><tbody>${ds4.map((x) => `<tr><td>${esc(x.ma_his)}</td><td>${esc(x.ten)}</td><td class="n">${tien(x.gia_cu)}</td><td class="n">${tien(x.gia_moi)}</td></tr>`).join("")}</tbody></table></div>`;
+    const ten = (ds4) => esc(ds4.map((x) => x.ma_his + " " + x.ten).join(", "));
+    const r = await hop({
+      tieu: "Nạp giá từ HIS",
+      nut: kq.doi.length ? "Cập nhật" : "Đóng",
+      noiDung: `<p class="mut">${esc(tep.name)}</p><dl class="dl2"><dt>Đổi giá</dt><dd>${kq.doi.length}</dd><dt>Không đổi</dt><dd>${kq.giu}</dd></dl>
+      ${kq.doi.length ? bang(kq.doi) : ""}
+      ${kq.thieu.length ? `<p><b>Không có trong tệp (${kq.thieu.length}):</b> ${ten(kq.thieu)}</p>` : ""}
+      ${kq.ngung.length ? `<p><b>HIS ngừng dùng (${kq.ngung.length}):</b> ${ten(kq.ngung)}</p>` : ""}`
+    });
+    if (!r || !kq.doi.length) return;
+    try {
+      const x = await napGiaHis2(kq.doi, tep.name);
+      toast("Đã cập nhật " + x.so_doi + " giá");
       app().moThe("quan_tri");
     } catch (e) {
       toast(e.message);
