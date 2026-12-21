@@ -160,6 +160,17 @@ begin
     raise exception '8. báo cáo chia tiền sai: %', (select jsonb_agg(to_jsonb(b)) from bao_cao_tinh(date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh')::date) b where b.lich_dat_id in (v_lich, v_lich3));
   end if;
 
+  -- 8b. (0.5.1) giá lẻ: Giá DV 85.670, khách trả 103.000; gọi thêm 6.000 (6% = 5.140 làm tròn lên nghìn).
+  --     Bác sĩ được đúng 6% Giá DV; chênh làm tròn (196 phụ thu, 860 gọi thêm) bệnh viện giữ.
+  update lich_dat set tien_xet_nghiem = 85670, tien_phu_thu = 17330 where id = v_lich;
+  select count(*) into v_so from bao_cao_tinh(date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh')::date) b
+   where b.lich_dat_id = v_lich and ((b.vai = 'thuc_hien' and b.so_tien = 11994)
+      or (b.vai = 'bac_si' and b.nguoi_huong = v_bs1 and b.so_tien = 5140) or (b.vai = 'bac_si' and b.nguoi_huong = v_bs3 and b.so_tien = 5140)
+      or (b.vai = 'benh_vien' and b.so_tien = 196) or (b.vai = 'benh_vien' and b.so_tien = 860));
+  if v_so <> 5 or (select count(*) from bao_cao_tinh(date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh')::date) b where b.lich_dat_id = v_lich) <> 5 then
+    raise exception '8b. chia tiền khi làm tròn sai: %', (select jsonb_agg(to_jsonb(b)) from bao_cao_tinh(date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh')::date) b where b.lich_dat_id = v_lich);
+  end if;
+
   -- 9. giờ hành chính mặc định: T2-T6 7:00-11:30, 13:00-17:00; thứ 7, chủ nhật tắt; quản trị bật được thứ 7
   update cau_hinh_he_thong set gia_tri = case khoa when 'gio_lam_sang' then '07:00-11:30' when 'gio_lam_chieu' then '13:00-17:00' else '0' end
    where khoa in ('gio_lam_sang','gio_lam_chieu','lam_thu_7','lam_chu_nhat');
@@ -181,5 +192,5 @@ begin
      or has_function_privilege('anon', 'tu_van_ds()', 'execute') or has_function_privilege('anon', 'gio_hanh_chinh()', 'execute')
      or not has_function_privilege('authenticated', 'tu_van_huy(uuid)', 'execute') then raise exception '10. quyền gọi hàm sai'; end if;
 
-  raise exception 'KIEM_XONG tu_van_goi_lai: 10 nhóm đạt';
+  raise exception 'KIEM_XONG tu_van_goi_lai: 11 nhóm đạt';
 end $$;

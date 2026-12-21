@@ -22,8 +22,8 @@ export async function veQuanTri() {
       <div class="uk-seg" role="tablist"><button data-loc="co_vai" class="${_loc === 'co_vai' ? 'uk-on' : ''}">Đang có vai</button><button data-loc="tat_ca" class="${_loc === 'tat_ca' ? 'uk-on' : ''}">Tất cả</button><button data-loc="bac_si" class="${_loc === 'bac_si' ? 'uk-on' : ''}">Bác sĩ</button></div>
       <div id="loc-nghe"></div><div id="ds-ns" class="ds"></div></div>`}
     <div class="muc"><b>Bảng giá dịch vụ</b><button class="sec nho" id="them">Thêm</button></div>
-    <div class="uk-tablewrap"><table class="uk-table"><thead><tr><th>Mã HIS</th><th>Tên</th><th>Nhóm</th><th>Đơn giá</th><th></th></tr></thead><tbody>
-    ${ds.map(d => `<tr class="${d.hoat_dong ? '' : 'tat'}" data-dv="${d.id}"><td>${esc(d.ma_his)}</td><td>${esc(d.ten)}</td><td>${nhan(NHOM_DV, d.nhom)}</td><td class="n">${tien(d.don_gia)}</td><td>${d.hoat_dong ? '' : '<span class="tag">Tắt</span>'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="uk-tablewrap"><table class="uk-table"><thead><tr><th>Mã HIS</th><th>Tên</th><th>Nhóm</th><th>Giá DV</th><th>Giá khách</th><th></th></tr></thead><tbody>
+    ${ds.map(d => `<tr class="${d.hoat_dong ? '' : 'tat'}" data-dv="${d.id}"><td>${esc(d.ma_his)}</td><td>${esc(d.ten)}</td><td>${nhan(NHOM_DV, d.nhom)}</td><td class="n">${tien(d.don_gia)}</td><td class="n">${tien(d.gia)}</td><td>${d.hoat_dong ? '' : '<span class="tag">Tắt</span>'}</td></tr>`).join('')}</tbody></table></div>
     <div class="muc"><b>Lỗi app gần đây</b><span>${loi.length}</span></div>
     ${loi.length ? '<div class="ds">' + loi.map(x => `<div class="vr"><i></i><div class="n"><h3>${esc(x.thong_diep)}</h3><span class="mut">${esc(x.trang || '')} · ${gioVN(x.luc)}</span></div></div>`).join('') + '</div>' : '<div class="ds"><div class="ds-trong">Chưa có lỗi nào.</div></div>'}`;
   $('#them').onclick = () => suaDv(null);
@@ -44,7 +44,7 @@ async function suaDv(id) {
   const r = await hop({ tieu: id ? 'Sửa dịch vụ' : 'Thêm dịch vụ', nut: 'Lưu',
     noiDung: `<label>Mã HIS<input name="ma_his" value="${esc(d.ma_his || '')}"></label><label>Tên<input name="ten" value="${esc(d.ten || '')}"></label>
       <label>Nhóm<select name="nhom">${Object.entries(NHOM_DV).map(([v, c]) => `<option value="${v}" ${d.nhom === v ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
-      <label>Đơn giá (đồng)<input name="don_gia" inputmode="numeric" value="${d.don_gia ?? ''}"></label>
+      <label>Giá DV (HIS)<input name="don_gia" inputmode="numeric" value="${d.don_gia ?? ''}"></label>
       <label class="chon"><input type="checkbox" name="hoat_dong" value="1" ${d.hoat_dong ? 'checked' : ''}>Đang dùng</label>`,
     kiem: f => { try { NV.kiemDichVu(f); return null; } catch (e) { return e.message; } } });
   if (!r) return;

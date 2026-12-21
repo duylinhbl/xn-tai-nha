@@ -536,7 +536,7 @@
     ds4.forEach((d) => (g[d.nhom] = g[d.nhom] || []).push(d));
     return thuTu.filter((n) => g[n]).map((n) => ({ nhom: n, ds: g[n] }));
   }
-  var tamTinh = (ids, ds4) => ds4.filter((d) => ids.includes(d.id)).reduce((s, d) => s + Number(d.don_gia), 0);
+  var tamTinh = (ids, ds4) => ds4.filter((d) => ids.includes(d.id)).reduce((s, d) => s + Number(d.gia), 0);
   async function lichCuaToi() {
     const ds4 = await dsLichCuaToi();
     const daXong = (l) => ["da_nhan_mau", "huy"].includes(l.trang_thai);
@@ -639,8 +639,8 @@
         <fieldset><legend>Buổi</legend><label class="chon"><input type="radio" name="buoi_hen" value="sang" checked>Sáng</label><label class="chon"><input type="radio" name="buoi_hen" value="chieu">Chiều</label></fieldset></div></div>
       <div class="card"><h3>2. Câu hỏi sức khỏe</h3>${dm.cau_hoi.map(cauHoi).join("")}</div>
       <div class="card"><h3>3. Xét nghiệm muốn làm <span class="mut">(không bắt buộc)</span></h3>
-        ${nhomDichVu(dm.dich_vu).map((g) => `<details class="nhom"><summary>${nhan(NHOM_DV, g.nhom)} (${g.ds.length})</summary>${g.ds.map((d) => `<label class="chon dv"><input type="checkbox" name="dich_vu" value="${d.id}"><span>${esc(d.ten)}</span><b>${tien(d.don_gia)}</b></label>`).join("")}</details>`).join("")}
-        <div class="tam-tinh">Tạm tính: <b id="tt">0 đ</b><span class="mut"> (chưa gồm phí lấy mẫu)</span></div></div>
+        ${nhomDichVu(dm.dich_vu).map((g) => `<details class="nhom"><summary>${nhan(NHOM_DV, g.nhom)} (${g.ds.length})</summary>${g.ds.map((d) => `<label class="chon dv"><input type="checkbox" name="dich_vu" value="${d.id}"><span>${esc(d.ten)}</span><b>${tien(d.gia)}</b></label>`).join("")}</details>`).join("")}
+        <div class="tam-tinh">Tạm tính: <b id="tt">0 đ</b></div></div>
       <div class="card"><label>Ghi chú cho bệnh viện<textarea name="ghi_chu" rows="2"></textarea></label></div>
       <div id="loi"></div><button class="full">Gửi đăng ký</button></form>`;
     const capNhatTien = () => {
@@ -744,7 +744,7 @@
     ct.dich_vu.forEach((d) => g[d.giai_doan].push(d));
     return { ...g, hienTai: g.chot.length ? "chot" : g.du_kien.length ? "du_kien" : "khach_chon" };
   }
-  var tongDonGia = (ds4) => ds4.reduce((s, d) => s + Number(d.don_gia || 0), 0);
+  var tongGia = (ds4) => ds4.reduce((s, d) => s + Number(d.gia || 0), 0);
   var tienDo = (ct) => ct.trang_thai === "huy" ? { xong: 0, tong: THU_TU_BUOC.length, huy: true } : { xong: THU_TU_BUOC.indexOf(ct.trang_thai) + 1, tong: THU_TU_BUOC.length };
   var noiDungChuyenKhoan = (ct) => ct.ma_lich.replace("-", " ");
   var _dm = null;
@@ -865,7 +865,7 @@
       huy_goi_them: ["Hủy gọi thêm bác sĩ", "phu"],
       huy: ["Hủy lịch", "nguy"]
     };
-    const dongDv = (ds4) => ds4.length ? '<ul class="dv-ds">' + ds4.map((d) => `<li><span>${esc(d.ten)}</span><b>${tien(d.don_gia)}</b></li>`).join("") + "</ul>" : '<p class="mut">Chưa có</p>';
+    const dongDv = (ds4) => ds4.length ? '<ul class="dv-ds">' + ds4.map((d) => `<li><span>${esc(d.ten)}</span><b>${tien(d.gia)}</b></li>`).join("") + "</ul>" : '<p class="mut">Chưa có</p>';
     const tenGd = { khach_chon: "Khách chọn khi đăng ký", du_kien: "Dự kiến (chăm sóc ghi khi gọi)", chot: "Đã chốt tại nhà" + (ct.la_khoa_dich_vu ? " · đã khoá" : "") };
     khung().innerHTML = `<button class="sec lui" id="lui">${hinh("lui")} Quay lại</button>
     <div class="card ct-dau"><div class="ct-ma"><h2>${esc(ct.ma_lich)}</h2><span class="tag ${td.huy ? "red" : ct.trang_thai === "da_nhan_mau" ? "grn" : ""}">${esc(nhan(TRANG_THAI, ct.trang_thai))}</span></div>
@@ -883,7 +883,7 @@
     ${ct.ghi_chu_khach || ct.ghi_chu_cham_soc ? `<div class="card"><h3>Ghi chú</h3>${ct.ghi_chu_khach ? `<p><span class="mut">Khách:</span> ${esc(ct.ghi_chu_khach)}</p>` : ""}${ct.ghi_chu_cham_soc ? `<p><span class="mut">Chăm sóc:</span> ${esc(ct.ghi_chu_cham_soc)}</p>` : ""}</div>` : ""}
     <div class="card"><h3>Dịch vụ xét nghiệm</h3>
       ${["chot", "du_kien", "khach_chon"].filter((g) => dv[g].length || g === dv.hienTai).map((g) => `<div class="gd ${g === dv.hienTai ? "" : "cu"}"><div class="gd-ten">${tenGd[g]}</div>${dongDv(dv[g])}</div>`).join("")}
-      ${Number(ct.tien_xet_nghiem) ? `<dl class="tien"><dt>Tiền xét nghiệm</dt><dd>${tien(ct.tien_xet_nghiem)}</dd><dt>Phí lấy mẫu tại nhà</dt><dd>${tien(ct.tien_phu_thu)}</dd><dt>Tổng cộng</dt><dd><b>${tien(ct.tong_tien)}</b></dd></dl>` : ""}</div>
+      ${Number(ct.tien_xet_nghiem) ? `<dl class="tien"><dt>Tổng cộng</dt><dd><b>${tien(ct.tong_tien)}</b></dd></dl>` : ""}</div>
     ${ct.thanh_toan.length ? `<div class="card"><h3>Thanh toán</h3>${ct.thanh_toan.map((t) => `<div class="dong"><span>${nhan(HINH_THUC, t.hinh_thuc)} · ${gioVN(t.thu_luc)}</span><b>${tien(t.so_tien)}</b><span class="tag ${t.trang_thai === "da_xac_nhan" ? "grn" : "amb"}">${nhan(TRANG_THAI_TIEN, t.trang_thai)}</span></div>`).join("")}</div>` : ""}
     ${ct.trang_thai === "da_chot_dv" && ct.la_cua_toi ? veKhungQr(ct) : ""}
     ${ct.la_cua_toi && khoanGoiThemCho(ct) ? veKhungQrGoiThem(ct, khoanGoiThemCho(ct)) : ""}
@@ -934,12 +934,12 @@
     const g = {};
     dm.forEach((d) => (g[d.nhom] = g[d.nhom] || []).push(d));
     return ["thuong_quy", "tam_soat", "cao_cap"].filter((n) => g[n]).map((n) => `<details class="nhom" open><summary>${nhan(NHOM_DV, n)}</summary>
-    ${g[n].map((d) => `<label class="chon dv"><input type="checkbox" name="dv" value="${d.id}" ${chon.includes(d.id) ? "checked" : ""}><span>${esc(d.ten)}</span><b>${tien(d.don_gia)}</b></label>`).join("")}</details>`).join("") + '<div class="tam-tinh">Tiền xét nghiệm: <b class="tt">0 đ</b></div>';
+    ${g[n].map((d) => `<label class="chon dv"><input type="checkbox" name="dv" value="${d.id}" ${chon.includes(d.id) ? "checked" : ""}><span>${esc(d.ten)}</span><b>${tien(d.gia)}</b></label>`).join("")}</details>`).join("") + '<div class="tam-tinh">Tổng: <b class="tt">0 đ</b></div>';
   };
   var ganTamTinh = (h, dm) => {
     const cap = () => {
       const ids = [...h.querySelectorAll("[name=dv]:checked")].map((x) => +x.value);
-      h.querySelector(".tt").textContent = tien(tongDonGia(dm.filter((d) => ids.includes(d.id))));
+      h.querySelector(".tt").textContent = tien(tongGia(dm.filter((d) => ids.includes(d.id))));
     };
     h.querySelectorAll("[name=dv]").forEach((o) => o.onchange = cap);
     cap();
@@ -985,8 +985,8 @@
         const r = await hop({
           tieu: "Khách xác nhận dịch vụ",
           nut: "Khách đã ký",
-          noiDung: `<ul class="dv-ds">${dv.chot.map((d) => `<li><span>${esc(d.ten)}</span><b>${tien(d.don_gia)}</b></li>`).join("")}</ul>
-          <dl class="tien"><dt>Tiền xét nghiệm</dt><dd>${tien(ct.tien_xet_nghiem)}</dd><dt>Phí lấy mẫu tại nhà</dt><dd>${tien(ct.tien_phu_thu)}</dd><dt>Tổng cộng</dt><dd><b>${tien(ct.tong_tien)}</b></dd></dl>
+          noiDung: `<ul class="dv-ds">${dv.chot.map((d) => `<li><span>${esc(d.ten)}</span><b>${tien(d.gia)}</b></li>`).join("")}</ul>
+          <dl class="tien"><dt>Tổng cộng</dt><dd><b>${tien(ct.tong_tien)}</b></dd></dl>
           <p>Tôi đồng ý làm các xét nghiệm trên với số tiền trên.</p><canvas class="ky" width="600" height="220" aria-label="Khung ký tên"></canvas><button type="button" class="sec nho" id="kyxoa">Ký lại</button>`,
           sauKhiVe: (h) => {
             ky = khungKy(h.querySelector("canvas"));
@@ -1003,8 +1003,8 @@
         const r = await hop({
           tieu: "Xác nhận dịch vụ",
           nut: "Tôi đồng ý",
-          noiDung: `<ul class="dv-ds">${dv.chot.map((d) => `<li><span>${esc(d.ten)}</span><b>${tien(d.don_gia)}</b></li>`).join("")}</ul>
-          <dl class="tien"><dt>Tiền xét nghiệm</dt><dd>${tien(ct.tien_xet_nghiem)}</dd><dt>Phí lấy mẫu tại nhà</dt><dd>${tien(ct.tien_phu_thu)}</dd><dt>Tổng cộng</dt><dd><b>${tien(ct.tong_tien)}</b></dd></dl>`
+          noiDung: `<ul class="dv-ds">${dv.chot.map((d) => `<li><span>${esc(d.ten)}</span><b>${tien(d.gia)}</b></li>`).join("")}</ul>
+          <dl class="tien"><dt>Tổng cộng</dt><dd><b>${tien(ct.tong_tien)}</b></dd></dl>`
         });
         if (!r) return;
         await choNut(nut, () => khachXacNhanTrenMay(id));
@@ -1387,7 +1387,7 @@
   }
 
   // src/quan_tri/du_lieu.js
-  var dsDichVu = async () => lay(await mayChu().from("dm_dich_vu").select("id, ma_his, ten, nhom, don_gia, can_tu_van, hoat_dong").order("nhom").order("ten"));
+  var dsDichVu = async () => lay(await mayChu().from("dm_dich_vu").select("id, ma_his, ten, nhom, don_gia, gia, can_tu_van, hoat_dong").order("nhom").order("ten"));
   var suaDichVu = async (id, giaTri) => lay(await mayChu().from("dm_dich_vu").update(giaTri).eq("id", id));
   var themDichVu = async (giaTri) => lay(await mayChu().from("dm_dich_vu").insert(giaTri));
   var dsLoi = async () => lay(await mayChu().from("loi_app").select("id, luc, trang, thong_diep").order("luc", { ascending: false }).limit(50));
@@ -1404,7 +1404,7 @@
     const don_gia = Number(String(f.don_gia || "").replace(/[.,\s]/g, ""));
     if (ten.length < 2) throw new Error("Chưa nhập tên dịch vụ");
     if (!ma_his) throw new Error("Chưa nhập mã HIS");
-    if (!Number.isInteger(don_gia) || don_gia < 0) throw new Error("Đơn giá không hợp lệ");
+    if (!Number.isInteger(don_gia) || don_gia < 0) throw new Error("Giá DV không hợp lệ");
     if (!["thuong_quy", "tam_soat", "cao_cap"].includes(f.nhom)) throw new Error("Chọn nhóm");
     return { ten, ma_his, don_gia, nhom: f.nhom, hoat_dong: !!(f.hoat_dong && f.hoat_dong.length) };
   }
@@ -1481,8 +1481,8 @@
       <div class="uk-seg" role="tablist"><button data-loc="co_vai" class="${_loc === "co_vai" ? "uk-on" : ""}">Đang có vai</button><button data-loc="tat_ca" class="${_loc === "tat_ca" ? "uk-on" : ""}">Tất cả</button><button data-loc="bac_si" class="${_loc === "bac_si" ? "uk-on" : ""}">Bác sĩ</button></div>
       <div id="loc-nghe"></div><div id="ds-ns" class="ds"></div></div>`}
     <div class="muc"><b>Bảng giá dịch vụ</b><button class="sec nho" id="them">Thêm</button></div>
-    <div class="uk-tablewrap"><table class="uk-table"><thead><tr><th>Mã HIS</th><th>Tên</th><th>Nhóm</th><th>Đơn giá</th><th></th></tr></thead><tbody>
-    ${ds4.map((d) => `<tr class="${d.hoat_dong ? "" : "tat"}" data-dv="${d.id}"><td>${esc(d.ma_his)}</td><td>${esc(d.ten)}</td><td>${nhan(NHOM_DV, d.nhom)}</td><td class="n">${tien(d.don_gia)}</td><td>${d.hoat_dong ? "" : '<span class="tag">Tắt</span>'}</td></tr>`).join("")}</tbody></table></div>
+    <div class="uk-tablewrap"><table class="uk-table"><thead><tr><th>Mã HIS</th><th>Tên</th><th>Nhóm</th><th>Giá DV</th><th>Giá khách</th><th></th></tr></thead><tbody>
+    ${ds4.map((d) => `<tr class="${d.hoat_dong ? "" : "tat"}" data-dv="${d.id}"><td>${esc(d.ma_his)}</td><td>${esc(d.ten)}</td><td>${nhan(NHOM_DV, d.nhom)}</td><td class="n">${tien(d.don_gia)}</td><td class="n">${tien(d.gia)}</td><td>${d.hoat_dong ? "" : '<span class="tag">Tắt</span>'}</td></tr>`).join("")}</tbody></table></div>
     <div class="muc"><b>Lỗi app gần đây</b><span>${loi.length}</span></div>
     ${loi.length ? '<div class="ds">' + loi.map((x) => `<div class="vr"><i></i><div class="n"><h3>${esc(x.thong_diep)}</h3><span class="mut">${esc(x.trang || "")} · ${gioVN(x.luc)}</span></div></div>`).join("") + "</div>" : '<div class="ds"><div class="ds-trong">Chưa có lỗi nào.</div></div>'}`;
     $("#them").onclick = () => suaDv(null);
@@ -1518,7 +1518,7 @@
       nut: "Lưu",
       noiDung: `<label>Mã HIS<input name="ma_his" value="${esc(d.ma_his || "")}"></label><label>Tên<input name="ten" value="${esc(d.ten || "")}"></label>
       <label>Nhóm<select name="nhom">${Object.entries(NHOM_DV).map(([v, c]) => `<option value="${v}" ${d.nhom === v ? "selected" : ""}>${c}</option>`).join("")}</select></label>
-      <label>Đơn giá (đồng)<input name="don_gia" inputmode="numeric" value="${d.don_gia ?? ""}"></label>
+      <label>Giá DV (HIS)<input name="don_gia" inputmode="numeric" value="${d.don_gia ?? ""}"></label>
       <label class="chon"><input type="checkbox" name="hoat_dong" value="1" ${d.hoat_dong ? "checked" : ""}>Đang dùng</label>`,
       kiem: (f) => {
         try {

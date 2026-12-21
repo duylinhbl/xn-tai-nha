@@ -39,7 +39,7 @@ Quy ước tên: `docs/QUY_UOC.md` mục 3 và 8.
 
 **Lịch đặt**
 - `lich_dat`: mã lịch, khách, địa chỉ lấy mẫu, ngày và buổi hẹn, trạng thái, 3 người phụ trách (`nguoi_cham_soc`, `nguoi_lay_mau`, `nguoi_nhan_mau`), `ma_bn_his`, tiền, `la_khoa_dich_vu`, cách khách xác nhận
-- `lich_dat_dich_vu`: dịch vụ khách chọn, NV chăm sóc dự kiến, người lấy mẫu chốt (chốt thì có `don_gia` lúc đó)
+- `lich_dat_dich_vu`: dịch vụ khách chọn, NV chăm sóc dự kiến, người lấy mẫu chốt (chốt thì có `don_gia` = Giá DV và `gia_khach` lúc đó)
 - `lich_dat_tra_loi`: câu trả lời sức khỏe (nhạy cảm)
 - `lich_dat_log`: mọi bước ai làm lúc nào, kể cả mở khoá dịch vụ (có lý do)
 - `xem_suc_khoe_log`: ai xem câu trả lời sức khỏe lúc nào
@@ -81,6 +81,8 @@ Ghi dữ liệu: không bảng nghiệp vụ nào cho ghi thẳng. Mọi bước
 
 ## 5. Tính tiền (giữ đúng quy tắc đã duyệt)
 
-- `tien_phu_thu` = làm tròn(`tien_xet_nghiem` × 20%). Khách chỉ thấy số tiền, không thấy %.
+- Từ 0.5.1: giá khách mỗi dịch vụ = Giá DV (HIS, không phải giá BHYT) × 1,2, làm tròn lên hàng nghìn (hàm `gia_khach`). Khách chỉ thấy giá này và tổng.
+- `tien_xet_nghiem` = tổng Giá DV; `tien_phu_thu` = tổng giá khách − `tien_xet_nghiem` (gồm 20% và phần chênh làm tròn).
+- Báo cáo: người thực hiện 14% Giá DV; bác sĩ hoặc bệnh viện 6% Giá DV; phần chênh làm tròn bệnh viện giữ.
 - Chia nội bộ lúc khoá sổ tháng: 14% cho `nguoi_lay_mau`; 6% cho bác sĩ nếu khách bấm Hài lòng hoặc đã được gọi mà quá 24 giờ không phản hồi; bệnh viện giữ 6% nếu không gọi bác sĩ hoặc khách bấm Chưa hài lòng.
 - Chỉ tính lịch đã giao mẫu về lab trong tháng. NV chăm sóc trước mắt chưa chia phụ thu.

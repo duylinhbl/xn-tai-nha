@@ -2,6 +2,18 @@
 
 Mới nhất ở trên. Số theo chính.phụ.vá (docs/QUY_UOC.md mục 7). Chưa có bản dùng thật; mọi bản 0.x chỉ chạy trên dữ liệu giả.
 
+## 0.5.1 (21/12/2026)
+
+**Đổi**
+- Giá khách thấy và chọn = Giá DV của HIS × 1,2, làm tròn lên hàng nghìn (anh Linh chốt 21/12). Màn khách, màn chốt dịch vụ, khung ký chỉ còn giá từng xét nghiệm và tổng, bỏ dòng phí lấy mẫu riêng.
+- Bên trong vẫn tách tiền xét nghiệm (Giá DV, đối chiếu HIS) và phụ thu. Phần chênh do làm tròn nằm trong phụ thu, bệnh viện giữ; 14% và 6% vẫn tính trên Giá DV.
+- Quản trị: bảng giá có cột Giá DV và Giá khách.
+- Phí gọi thêm bác sĩ = 6% Giá DV làm tròn lên nghìn (anh chốt 21/12). Bác sĩ được đúng 6% Giá DV, phần chênh bệnh viện giữ.
+- Giá trong app vẫn là giá giả (mã GIA-…), chưa nạp từ HIS.
+- Bài kiểm `dang_nhap_nhan_vien` nhóm 12 tự tạo "Quản trị thử" trong giao dịch tự hoàn tác, chạy được cả khi đã nối QLHC (vai thử đã đóng).
+
+**CSDL**: `0.5.1_gia_gom_phu_thu.sql` (hàm `gia_khach`, `gia_khach_hien_tai`, cột tính `gia` cho dm_dich_vu; `lich_dat_dich_vu.gia_khach`; viết lại `tinh_tien_lich`, `danh_muc_mo`, `lich_dat_mo`, `tu_van_yeu_cau`, `bao_cao_tinh`). Nạp lên máy chủ trước rồi mới đưa giao diện 0.5.1 lên GitHub.
+
 ## 0.5.0 (19/12/2026)
 
 **Thêm**

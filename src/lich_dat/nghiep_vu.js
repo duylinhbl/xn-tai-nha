@@ -51,7 +51,8 @@ export function dichVuTheoGiaiDoan(ct) {
   ct.dich_vu.forEach(d => g[d.giai_doan].push(d));
   return { ...g, hienTai: g.chot.length ? 'chot' : g.du_kien.length ? 'du_kien' : 'khach_chon' };
 }
-export const tongDonGia = ds => ds.reduce((s, d) => s + Number(d.don_gia || 0), 0);
+// Tổng theo giá khách (đã gồm phụ thu)
+export const tongGia = ds => ds.reduce((s, d) => s + Number(d.gia || 0), 0);
 // Thanh tiến độ: số bước đã qua / tổng
 export const tienDo = ct => ct.trang_thai === 'huy' ? { xong: 0, tong: THU_TU_BUOC.length, huy: true } : { xong: THU_TU_BUOC.indexOf(ct.trang_thai) + 1, tong: THU_TU_BUOC.length };
 // Nội dung chuyển khoản: mã lịch (kế toán dò sao kê theo mã này)

@@ -64,7 +64,8 @@ export function nhomDichVu(ds) {
   ds.forEach(d => (g[d.nhom] = g[d.nhom] || []).push(d));
   return thuTu.filter(n => g[n]).map(n => ({ nhom: n, ds: g[n] }));
 }
-export const tamTinh = (ids, ds) => ds.filter(d => ids.includes(d.id)).reduce((s, d) => s + Number(d.don_gia), 0);
+// Giá khách (d.gia) đã gồm phụ thu lấy mẫu tại nhà, máy chủ tính
+export const tamTinh = (ids, ds) => ds.filter(d => ids.includes(d.id)).reduce((s, d) => s + Number(d.gia), 0);
 
 export async function lichCuaToi() {
   const ds = await DL.dsLichCuaToi();

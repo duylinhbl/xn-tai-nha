@@ -46,7 +46,7 @@ export async function veChiTiet(id) {
     giao_mau: ['Đã giao mẫu về lab', 'chinh'], nhan_mau: ['Nhận mẫu, nhập mã BN', 'chinh'], tu_van: ['Nhờ bác sĩ tư vấn', 'phu'],
     phan_hoi: ['Đánh giá cuộc tư vấn', 'chinh'], huy_goi_them: ['Hủy gọi thêm bác sĩ', 'phu'], huy: ['Hủy lịch', 'nguy']
   };
-  const dongDv = ds => ds.length ? '<ul class="dv-ds">' + ds.map(d => `<li><span>${esc(d.ten)}</span><b>${tien(d.don_gia)}</b></li>`).join('') + '</ul>' : '<p class="mut">Chưa có</p>';
+  const dongDv = ds => ds.length ? '<ul class="dv-ds">' + ds.map(d => `<li><span>${esc(d.ten)}</span><b>${tien(d.gia)}</b></li>`).join('') + '</ul>' : '<p class="mut">Chưa có</p>';
   const tenGd = { khach_chon: 'Khách chọn khi đăng ký', du_kien: 'Dự kiến (chăm sóc ghi khi gọi)', chot: 'Đã chốt tại nhà' + (ct.la_khoa_dich_vu ? ' · đã khoá' : '') };
   khung().innerHTML = `<button class="sec lui" id="lui">${hinh('lui')} Quay lại</button>
     <div class="card ct-dau"><div class="ct-ma"><h2>${esc(ct.ma_lich)}</h2><span class="tag ${td.huy ? 'red' : ct.trang_thai === 'da_nhan_mau' ? 'grn' : ''}">${esc(nhan(TRANG_THAI, ct.trang_thai))}</span></div>
@@ -65,7 +65,7 @@ export async function veChiTiet(id) {
     ${ct.ghi_chu_khach || ct.ghi_chu_cham_soc ? `<div class="card"><h3>Ghi chú</h3>${ct.ghi_chu_khach ? `<p><span class="mut">Khách:</span> ${esc(ct.ghi_chu_khach)}</p>` : ''}${ct.ghi_chu_cham_soc ? `<p><span class="mut">Chăm sóc:</span> ${esc(ct.ghi_chu_cham_soc)}</p>` : ''}</div>` : ''}
     <div class="card"><h3>Dịch vụ xét nghiệm</h3>
       ${['chot', 'du_kien', 'khach_chon'].filter(g => dv[g].length || g === dv.hienTai).map(g => `<div class="gd ${g === dv.hienTai ? '' : 'cu'}"><div class="gd-ten">${tenGd[g]}</div>${dongDv(dv[g])}</div>`).join('')}
-      ${Number(ct.tien_xet_nghiem) ? `<dl class="tien"><dt>Tiền xét nghiệm</dt><dd>${tien(ct.tien_xet_nghiem)}</dd><dt>Phí lấy mẫu tại nhà</dt><dd>${tien(ct.tien_phu_thu)}</dd><dt>Tổng cộng</dt><dd><b>${tien(ct.tong_tien)}</b></dd></dl>` : ''}</div>
+      ${Number(ct.tien_xet_nghiem) ? `<dl class="tien"><dt>Tổng cộng</dt><dd><b>${tien(ct.tong_tien)}</b></dd></dl>` : ''}</div>
     ${ct.thanh_toan.length ? `<div class="card"><h3>Thanh toán</h3>${ct.thanh_toan.map(t => `<div class="dong"><span>${nhan(HINH_THUC, t.hinh_thuc)} · ${gioVN(t.thu_luc)}</span><b>${tien(t.so_tien)}</b><span class="tag ${t.trang_thai === 'da_xac_nhan' ? 'grn' : 'amb'}">${nhan(TRANG_THAI_TIEN, t.trang_thai)}</span></div>`).join('')}</div>` : ''}
     ${ct.trang_thai === 'da_chot_dv' && ct.la_cua_toi ? veKhungQr(ct) : ''}
     ${ct.la_cua_toi && NV.khoanGoiThemCho(ct) ? veKhungQrGoiThem(ct, NV.khoanGoiThemCho(ct)) : ''}
@@ -113,11 +113,11 @@ function veDongTuVan(v) {
 const chonDichVu = (dm, chon) => {
   const g = {}; dm.forEach(d => (g[d.nhom] = g[d.nhom] || []).push(d));
   return ['thuong_quy', 'tam_soat', 'cao_cap'].filter(n => g[n]).map(n => `<details class="nhom" open><summary>${nhan(NHOM_DV, n)}</summary>
-    ${g[n].map(d => `<label class="chon dv"><input type="checkbox" name="dv" value="${d.id}" ${chon.includes(d.id) ? 'checked' : ''}><span>${esc(d.ten)}</span><b>${tien(d.don_gia)}</b></label>`).join('')}</details>`).join('')
-    + '<div class="tam-tinh">Tiền xét nghiệm: <b class="tt">0 đ</b></div>';
+    ${g[n].map(d => `<label class="chon dv"><input type="checkbox" name="dv" value="${d.id}" ${chon.includes(d.id) ? 'checked' : ''}><span>${esc(d.ten)}</span><b>${tien(d.gia)}</b></label>`).join('')}</details>`).join('')
+    + '<div class="tam-tinh">Tổng: <b class="tt">0 đ</b></div>';
 };
 const ganTamTinh = (h, dm) => {
-  const cap = () => { const ids = [...h.querySelectorAll('[name=dv]:checked')].map(x => +x.value); h.querySelector('.tt').textContent = tien(NV.tongDonGia(dm.filter(d => ids.includes(d.id)))); };
+  const cap = () => { const ids = [...h.querySelectorAll('[name=dv]:checked')].map(x => +x.value); h.querySelector('.tt').textContent = tien(NV.tongGia(dm.filter(d => ids.includes(d.id)))); };
   h.querySelectorAll('[name=dv]').forEach(o => o.onchange = cap); cap();
 };
 
@@ -148,8 +148,8 @@ async function lamBuoc(b, ct, nut) {
       const dv = NV.dichVuTheoGiaiDoan(ct);
       let ky = null;
       const r = await hop({ tieu: 'Khách xác nhận dịch vụ', nut: 'Khách đã ký',
-        noiDung: `<ul class="dv-ds">${dv.chot.map(d => `<li><span>${esc(d.ten)}</span><b>${tien(d.don_gia)}</b></li>`).join('')}</ul>
-          <dl class="tien"><dt>Tiền xét nghiệm</dt><dd>${tien(ct.tien_xet_nghiem)}</dd><dt>Phí lấy mẫu tại nhà</dt><dd>${tien(ct.tien_phu_thu)}</dd><dt>Tổng cộng</dt><dd><b>${tien(ct.tong_tien)}</b></dd></dl>
+        noiDung: `<ul class="dv-ds">${dv.chot.map(d => `<li><span>${esc(d.ten)}</span><b>${tien(d.gia)}</b></li>`).join('')}</ul>
+          <dl class="tien"><dt>Tổng cộng</dt><dd><b>${tien(ct.tong_tien)}</b></dd></dl>
           <p>Tôi đồng ý làm các xét nghiệm trên với số tiền trên.</p><canvas class="ky" width="600" height="220" aria-label="Khung ký tên"></canvas><button type="button" class="sec nho" id="kyxoa">Ký lại</button>`,
         sauKhiVe: h => { ky = khungKy(h.querySelector('canvas')); h.querySelector('#kyxoa').onclick = () => ky.xoa(); },
         kiem: () => ky.trong() && 'Mời khách ký vào khung' });
@@ -159,8 +159,8 @@ async function lamBuoc(b, ct, nut) {
     } else if (b === 'khach_xac_nhan') {
       const dv = NV.dichVuTheoGiaiDoan(ct);
       const r = await hop({ tieu: 'Xác nhận dịch vụ', nut: 'Tôi đồng ý',
-        noiDung: `<ul class="dv-ds">${dv.chot.map(d => `<li><span>${esc(d.ten)}</span><b>${tien(d.don_gia)}</b></li>`).join('')}</ul>
-          <dl class="tien"><dt>Tiền xét nghiệm</dt><dd>${tien(ct.tien_xet_nghiem)}</dd><dt>Phí lấy mẫu tại nhà</dt><dd>${tien(ct.tien_phu_thu)}</dd><dt>Tổng cộng</dt><dd><b>${tien(ct.tong_tien)}</b></dd></dl>` });
+        noiDung: `<ul class="dv-ds">${dv.chot.map(d => `<li><span>${esc(d.ten)}</span><b>${tien(d.gia)}</b></li>`).join('')}</ul>
+          <dl class="tien"><dt>Tổng cộng</dt><dd><b>${tien(ct.tong_tien)}</b></dd></dl>` });
       if (!r) return;
       await choNut(nut, () => NV.khachXacNhanTrenMay(id)); xong('Đã xác nhận');
     } else if (b === 'thu_tien') {

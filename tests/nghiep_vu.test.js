@@ -62,7 +62,7 @@ kiem(JSON.stringify(l.dich_vu_ids) === '[1,6]', 'dịch vụ chuyển sang số'
 kiem(/câu 1/.test(await nem(() => KHACH.kiemDatLich({ ...phieu, ch_1: undefined }, dm))), 'thiếu câu bắt buộc bị chặn');
 kiem(/Không có/.test(await nem(() => KHACH.kiemDatLich({ ...phieu, ch_3: ['Không có', 'Bệnh gan'] }, dm))), '"Không có" đi kèm lựa chọn khác bị chặn');
 kiem(/ngày hẹn/i.test(await nem(() => KHACH.kiemDatLich({ ...phieu, ngay_hen: NG.congNgay(NG.homNay(), -1) }, dm))), 'ngày hẹn đã qua bị chặn');
-kiem(KHACH.tamTinh([1, 6], [{ id: 1, don_gia: 55000 }, { id: 6, don_gia: 30670 }, { id: 9, don_gia: 1 }]) === 85670, 'tạm tính 85.670');
+kiem(KHACH.tamTinh([1, 6], [{ id: 1, don_gia: 55000, gia: 66000 }, { id: 6, don_gia: 30670, gia: 37000 }, { id: 9, gia: 1000 }]) === 103000, 'tạm tính theo giá khách 103.000');
 
 console.log('Ai bấm được bước nào');
 const ct = (tt, them = {}) => ({ trang_thai: tt, la_cua_toi: false, la_viec_toi: false, dich_vu: [], tu_van: [], ...them });
@@ -110,7 +110,7 @@ kiem(t.thuc_hien === 12000 && t.bac_si === 5140 && t.benh_vien === 0, 'cộng th
 datToi({ id: 'N2', vai_tro: ['ke_toan'], nhan_vien: { ho_ten: 'Trang' } });
 kiem(BC.khoaDuoc({ da_khoa: false }, BC.doiThang(BC.thangMacDinh(), -1)) && !BC.khoaDuoc({ da_khoa: false }, BC.thangMacDinh()), 'kế toán chỉ khoá được tháng đã qua');
 kiem(QT.kiemDichVu({ ten: 'Glucose', ma_his: 'glu', don_gia: '30.670', nhom: 'thuong_quy', hoat_dong: ['1'] }).don_gia === 30670, 'đơn giá có dấu chấm đọc đúng');
-kiem(/Đơn giá/.test(await nem(() => QT.kiemDichVu({ ten: 'Thử', ma_his: 'X', don_gia: '-5', nhom: 'thuong_quy' }))), 'đơn giá âm bị chặn');
+kiem(/Giá DV/.test(await nem(() => QT.kiemDichVu({ ten: 'Thử', ma_his: 'X', don_gia: '-5', nhom: 'thuong_quy' }))), 'đơn giá âm bị chặn');
 
 console.log('Thẻ Báo cáo khớp phân quyền CSDL (0.3.1)');
 // Lấy danh sách vai trong bản mới nhất của hàm bao_cao_mo trên các tệp SQL

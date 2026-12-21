@@ -4,6 +4,7 @@ do $$
 declare
   v_nguon uuid := gen_random_uuid(); v_la uuid := gen_random_uuid(); v_moi uuid := gen_random_uuid(); v_qt uuid := gen_random_uuid();
   v_tk uuid := gen_random_uuid(); v_tk_moi uuid := gen_random_uuid(); v_admin uuid := gen_random_uuid(); v_ke uuid := gen_random_uuid();
+  v_thu uuid := gen_random_uuid();
   r jsonb; v_so int; v_co_qt boolean; v_loi text;
   dong jsonb;
 begin
@@ -91,10 +92,11 @@ begin
   if jsonb_array_length(vai_noi_bo_ds()) < 3 then raise exception '11c. quản trị không đọc được lịch sử vai'; end if;
 
   -- 12. quản trị đầu tiên lúc triển khai; không bỏ được quản trị cuối cùng
-  -- (sửa 21/12) quản trị của tài khoản thử không tính: có "Quản trị thử" vẫn cấp được quản trị thật đầu tiên
-  if not exists (select 1 from vai_noi_bo v join nguon_nhan_su_thu t on t.nguoi_dung_id = v.nguon_id where v.vai_tro = 'quan_tri' and v.ket_thuc_luc is null) then
-    raise exception '12. dữ liệu thử phải có Quản trị thử để kiểm'; end if;
-  begin perform vai_noi_bo_cap_quan_tri_dau((select nguoi_dung_id from nguon_nhan_su_thu limit 1)); v_loi := null; exception when others then v_loi := sqlerrm; end;
+  -- (sửa 21/12) quản trị của tài khoản thử không tính: có "Quản trị thử" vẫn cấp được quản trị thật đầu tiên.
+  -- Bài tự tạo "Quản trị thử" (không dựa vào dữ liệu thử có sẵn: đã nối QLHC thì vai thử bị đóng).
+  insert into nguon_nhan_su_thu (nguoi_dung_id, ho_ten, so_dien_thoai, vai) values (v_thu, 'Quản trị thử kiểm', '0919999009', '{}');
+  insert into vai_noi_bo (nguon_id, vai_tro) values (v_thu, 'quan_tri');
+  begin perform vai_noi_bo_cap_quan_tri_dau(v_thu); v_loi := null; exception when others then v_loi := sqlerrm; end;
   if v_loi not like '%tài khoản thử%' then raise exception '12. cấp quản trị đầu cho tài khoản thử: %', v_loi; end if;
   v_co_qt := exists (select 1 from vai_noi_bo where vai_tro = 'quan_tri' and ket_thuc_luc is null and not la_tai_khoan_thu(nguon_id));
   if vai_noi_bo_cap_quan_tri_dau(v_qt) is distinct from not v_co_qt then raise exception '12. cấp quản trị đầu sai'; end if;

@@ -76,8 +76,8 @@ export async function veDatLich() {
         <fieldset><legend>Buổi</legend><label class="chon"><input type="radio" name="buoi_hen" value="sang" checked>Sáng</label><label class="chon"><input type="radio" name="buoi_hen" value="chieu">Chiều</label></fieldset></div></div>
       <div class="card"><h3>2. Câu hỏi sức khỏe</h3>${dm.cau_hoi.map(cauHoi).join('')}</div>
       <div class="card"><h3>3. Xét nghiệm muốn làm <span class="mut">(không bắt buộc)</span></h3>
-        ${NV.nhomDichVu(dm.dich_vu).map(g => `<details class="nhom"><summary>${nhan(NHOM_DV, g.nhom)} (${g.ds.length})</summary>${g.ds.map(d => `<label class="chon dv"><input type="checkbox" name="dich_vu" value="${d.id}"><span>${esc(d.ten)}</span><b>${tien(d.don_gia)}</b></label>`).join('')}</details>`).join('')}
-        <div class="tam-tinh">Tạm tính: <b id="tt">0 đ</b><span class="mut"> (chưa gồm phí lấy mẫu)</span></div></div>
+        ${NV.nhomDichVu(dm.dich_vu).map(g => `<details class="nhom"><summary>${nhan(NHOM_DV, g.nhom)} (${g.ds.length})</summary>${g.ds.map(d => `<label class="chon dv"><input type="checkbox" name="dich_vu" value="${d.id}"><span>${esc(d.ten)}</span><b>${tien(d.gia)}</b></label>`).join('')}</details>`).join('')}
+        <div class="tam-tinh">Tạm tính: <b id="tt">0 đ</b></div></div>
       <div class="card"><label>Ghi chú cho bệnh viện<textarea name="ghi_chu" rows="2"></textarea></label></div>
       <div id="loi"></div><button class="full">Gửi đăng ký</button></form>`;
   const capNhatTien = () => { $('#tt').textContent = tien(NV.tamTinh($$('[name=dich_vu]:checked').map(x => +x.value), dm.dich_vu)); };

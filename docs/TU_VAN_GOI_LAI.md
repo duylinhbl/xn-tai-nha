@@ -12,7 +12,7 @@ App không gọi điện: bác sĩ bấm Gọi là mở trình gọi điện c�
 5. **Ghi kết quả**: Đã tư vấn (bắt buộc ghi chú) thì xong ca, mời khách đánh giá. Không liên lạc được thì ca vẫn chờ; đủ 3 lần (cấu hình `tu_van_so_lan_goi`) thì đóng ca, app báo khách "bác sĩ đã gọi 3 lần (giờ từng lần) nhưng không nghe máy". Khách nhờ lại được, vẫn miễn phí.
 6. **Chờ quá lâu**: quá 120 phút tính trong giờ hành chính (`tu_van_cho_toi_da_phut`) thì báo tổ trưởng một lần. Tổ trưởng mở lịch, bấm Chuyển bác sĩ; đồng hồ chờ tính lại.
 7. **Đánh giá**: khách bấm Hài lòng hoặc Chưa hài lòng trong 24 giờ kể từ lúc bác sĩ tư vấn xong. Quá 24 giờ không bấm thì ghi "không tương tác".
-8. **Gọi thêm bác sĩ khác**: app hiện số tiền phải trả thêm (6% tiền xét nghiệm, khách chỉ thấy số tiền). Khách đồng ý thì hiện khung chuyển khoản; Kế toán xác nhận tiền về xong app mới chuyển cho bác sĩ. Khách hủy được khi chưa chuyển khoản. Bác sĩ đã tư vấn lịch đó không nhận được ca gọi thêm.
+8. **Gọi thêm bác sĩ khác**: app hiện số tiền phải trả thêm (6% tiền xét nghiệm làm tròn lên nghìn từ 0.5.1, khách chỉ thấy số tiền; bác sĩ được đúng 6%, phần chênh bệnh viện giữ). Khách đồng ý thì hiện khung chuyển khoản; Kế toán xác nhận tiền về xong app mới chuyển cho bác sĩ. Khách hủy được khi chưa chuyển khoản. Bác sĩ đã tư vấn lịch đó không nhận được ca gọi thêm.
 
 Việc định kỳ `tu_van_dinh_ky()` chạy bằng pg_cron 10 phút một lần: gửi thông báo ca ngoài giờ khi vào giờ, báo tổ trưởng ca chờ quá lâu, ghi "không tương tác".
 

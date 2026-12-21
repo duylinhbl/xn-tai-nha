@@ -8,7 +8,7 @@ export function kiemDichVu(f) {
   const don_gia = Number(String(f.don_gia || '').replace(/[.,\s]/g, ''));
   if (ten.length < 2) throw new Error('Chưa nhập tên dịch vụ');
   if (!ma_his) throw new Error('Chưa nhập mã HIS');
-  if (!Number.isInteger(don_gia) || don_gia < 0) throw new Error('Đơn giá không hợp lệ');
+  if (!Number.isInteger(don_gia) || don_gia < 0) throw new Error('Giá DV không hợp lệ');
   if (!['thuong_quy', 'tam_soat', 'cao_cap'].includes(f.nhom)) throw new Error('Chọn nhóm');
   return { ten, ma_his, don_gia, nhom: f.nhom, hoat_dong: !!(f.hoat_dong && f.hoat_dong.length) };
 }

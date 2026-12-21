@@ -60,8 +60,12 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_lm)::text, true);
   perform lich_dat_nhan_viec(v_id);
   v_tien := lich_dat_chot_dv(v_id, v_dv);
-  if (v_tien->>'tien_xet_nghiem')::numeric <> 85670 or (v_tien->>'tien_phu_thu')::numeric <> 17134 or (v_tien->>'tong_tien')::numeric <> 102804 then
+  -- (0.5.1) giá khách = Giá DV × 1,2 làm tròn lên nghìn: CTM 55.000 → 66.000, Glucose 30.670 → 37.000; tổng 103.000
+  if (v_tien->>'tien_xet_nghiem')::numeric <> 85670 or (v_tien->>'tien_phu_thu')::numeric <> 17330 or (v_tien->>'tong_tien')::numeric <> 103000 then
     raise exception 'Tính tiền sai: %', v_tien; end if;
+  if (select string_agg(gia_khach::text, ',' order by gia_khach) from lich_dat_dich_vu where lich_dat_id = v_id and giai_doan = 'chot') <> '37000,66000'
+     or not exists (select 1 from jsonb_array_elements(lich_dat_mo(v_id)->'dich_vu') x where x->>'giai_doan' = 'chot' and (x->>'gia')::numeric = 37000) then
+    raise exception 'Giá khách từng dịch vụ sai'; end if;
   begin perform lich_dat_thu_tien(v_id, 'qr'); v_loi := null; exception when others then v_loi := sqlerrm; end;
   if v_loi is null then raise exception 'Thu tiền trước khi khách xác nhận (sai thứ tự)'; end if;
 
@@ -105,15 +109,16 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_kh)::text, true);
   perform tu_van_phan_hoi((v_tv->>'id')::uuid, 'hai_long');
   v_tv := tu_van_yeu_cau(v_id);
-  if not coalesce((v_tv->>'can_dong_y')::boolean, false) or (v_tv->>'tien_goi_them')::numeric <> 5140 then raise exception 'Gọi thêm chưa hỏi đồng ý: %', v_tv; end if;
+  if not coalesce((v_tv->>'can_dong_y')::boolean, false) or (v_tv->>'tien_goi_them')::numeric <> 6000 then raise exception 'Gọi thêm chưa hỏi đồng ý: %', v_tv; end if;
 
-  -- 10. báo cáo tháng (tháng này, chưa khoá): 14% = 11994 cho LM, 5140 cho BS
+  -- 10. báo cáo tháng (tháng này, chưa khoá): 14% = 11994 cho LM, 5140 cho BS, chênh làm tròn 196 bệnh viện giữ
   perform set_config('request.jwt.claims', json_build_object('sub', v_kt)::text, true);
   v_bc := bao_cao_mo(current_date);
   select count(*) into v_ct from jsonb_array_elements(v_bc->'chi_tiet') x
    where x->>'ma_lich' = v_lich->>'ma_lich' and ((x->>'vai' = 'thuc_hien' and (x->>'so_tien')::numeric = 11994 and x->>'ho_ten' = 'LM Giả')
-     or (x->>'vai' = 'bac_si' and (x->>'so_tien')::numeric = 5140 and x->>'ho_ten' = 'BS Giả'));
-  if v_ct <> 2 then raise exception 'Báo cáo chia tiền sai: %', v_bc->'chi_tiet'; end if;
+     or (x->>'vai' = 'bac_si' and (x->>'so_tien')::numeric = 5140 and x->>'ho_ten' = 'BS Giả')
+     or (x->>'vai' = 'benh_vien' and (x->>'so_tien')::numeric = 196));
+  if v_ct <> 3 then raise exception 'Báo cáo chia tiền sai: %', v_bc->'chi_tiet'; end if;
   begin perform bao_cao_khoa(current_date); v_loi := null; exception when others then v_loi := sqlerrm; end;
   if v_loi is null then raise exception 'Khoá sổ tháng chưa qua được (sai)'; end if;
 
