@@ -27,9 +27,9 @@ kiem(NG.dinhDangKhiGo('15/0') === '15/0' && NG.dinhDangKhiGo('15/03/198') === '1
 kiem(NG.dinhDangKhiGo('5-3-1985') === '5/3/1985' && NG.dinhDangKhiGo('5.3.1985') === '5/3/1985', 'tự gõ dấu - . thì đổi thành /');
 kiem(NG.docNgayVN('15031985') === '1985-03-15' && NG.docNgayVN('15/03/1985') === '1985-03-15' && NG.docNgayVN('5/3/1985') === '1985-03-05', 'đọc được 8 số liền và có dấu');
 kiem(NG.loiNgaySinh('15/03/1985', '2026-12-21') === '' && NG.loiNgaySinh('29/02/2024', '2026-12-21') === '', 'ngày đúng không báo lỗi (cả 29/02 năm nhuận)');
-kiem(/Nhập ngày sinh/.test(NG.loiNgaySinh('')) && /chưa đủ/.test(NG.loiNgaySinh('15/03/19')), 'trống, thiếu số: báo gõ 8 số');
-kiem(/tháng 13/.test(NG.loiNgaySinh('15/13/1985')) && /không có ngày 31/.test(NG.loiNgaySinh('31/02/1985')) && /không có ngày 29/.test(NG.loiNgaySinh('29/02/2023')), 'tháng 13, 31/02, 29/02 năm thường: báo cụ thể');
-kiem(/sau hôm nay/.test(NG.loiNgaySinh('01/01/2030', '2026-12-21')) && /chưa đúng/.test(NG.loiNgaySinh('01/01/1850', '2026-12-21')), 'năm sinh tương lai hoặc quá xa bị chặn');
+kiem(NG.loiNgaySinh('') === 'Chưa nhập ngày sinh' && /không hợp lệ/.test(NG.loiNgaySinh('15/03/19')), 'trống, thiếu số: báo lỗi ngắn');
+kiem(['15/13/1985', '31/02/1985', '29/02/2023'].every(s => NG.loiNgaySinh(s) === 'Ngày sinh không hợp lệ'), 'tháng 13, 31/02, 29/02 năm thường: không hợp lệ');
+kiem(/không hợp lệ/.test(NG.loiNgaySinh('01/01/2030', '2026-12-21')) && /không hợp lệ/.test(NG.loiNgaySinh('01/01/1850', '2026-12-21')), 'năm sinh tương lai hoặc quá xa bị chặn');
 kiem(NG.dauThang('2026-01-20', -1) === '2025-12-01', 'lùi tháng qua năm');
 kiem(NG.tuoi('1985-12-14', '2026-12-13') === 40 && NG.tuoi('1985-12-13', '2026-12-13') === 41, 'tính tuổi đúng ngày sinh nhật');
 kiem(NG.tien(102804).replace(/\s/g, ' ') === '102.804 đ', 'ghi tiền 102.804 đ');
@@ -49,7 +49,7 @@ kiem(r.ho_ten === 'Nguyễn Thị Thử' && r.ngay_sinh === '1985-03-15' && r.so
 kiem(/12 chữ số/.test(await nem(() => KHACH.kiemHoSo({ ...hs, so_cccd: '123' }, 1))), 'CCCD thiếu số bị chặn');
 kiem(/đồng ý/.test(await nem(() => KHACH.kiemHoSo({ ...hs, dong_y: [] }, 1))), 'chưa đồng ý điều khoản bị chặn');
 kiem(/Ngày sinh/.test(await nem(() => KHACH.kiemHoSo({ ...hs, ngay_sinh: '1985' }, 1))), 'ngày sinh sai dạng bị chặn');
-kiem(KHACH.kiemHoSo({ ...hs, ngay_sinh: '15031985' }, 1).ngay_sinh === '1985-03-15' && /không có ngày 31/.test(await nem(() => KHACH.kiemHoSo({ ...hs, ngay_sinh: '31021985' }, 1))), 'hồ sơ: gõ 8 số liền được, 31/02 báo cụ thể');
+kiem(KHACH.kiemHoSo({ ...hs, ngay_sinh: '15031985' }, 1).ngay_sinh === '1985-03-15' && /không hợp lệ/.test(await nem(() => KHACH.kiemHoSo({ ...hs, ngay_sinh: '31021985' }, 1))), 'hồ sơ: gõ 8 số liền được, 31/02 bị chặn');
 
 console.log('Phiếu đặt lịch');
 const dm = { cau_hoi: [
@@ -131,7 +131,7 @@ kiem(KHUNG.dsThe().map(t => t.ma).join() === 'viec,thong_bao', 'chăm sóc kiêm
 console.log('Bác sĩ gọi lại tư vấn (0.5.0)');
 kiem(TV.thoiGianCho('2026-12-19T10:00:00Z', new Date('2026-12-19T10:35:00Z')) === '35 phút' && TV.thoiGianCho('2026-12-19T10:00:00Z', new Date('2026-12-19T12:10:00Z')) === '2 giờ 10 phút', 'thời gian chờ ghi dễ đọc');
 kiem(/kết quả/.test(await nem(() => TV.kiemLanGoi({}))), 'chưa chọn kết quả cuộc gọi bị chặn');
-kiem(/Ghi chú/.test(await nem(() => TV.kiemLanGoi({ ket_qua: 'da_tu_van', ghi_chu: ' ' }))), 'đã tư vấn phải có ghi chú');
+kiem(/ghi chú/.test(await nem(() => TV.kiemLanGoi({ ket_qua: 'da_tu_van', ghi_chu: ' ' }))), 'đã tư vấn phải có ghi chú');
 kiem(TV.kiemLanGoi({ ket_qua: 'khong_lien_lac', ghi_chu: '' }).ketQua === 'khong_lien_lac', 'không liên lạc được: ghi chú không bắt buộc');
 const goiTv = [];
 datMayChu({ rpc: async (ten, ts) => { goiTv.push([ten, ts]); return { data: ten === 'tu_van_ds' ? [
@@ -149,7 +149,7 @@ kiem(goiTv.at(-1)[0] === 'tu_van_yeu_cau' && goiTv.at(-1)[1].p_bac_si === null &
 await LICH.nhoTuVan('L1', { bs: 'BS1', hinh_thuc: 'video', cau_hoi: ' Đường huyết cao? ' }, true);
 kiem(goiTv.at(-1)[1].p_bac_si === 'BS1' && goiTv.at(-1)[1].p_dong_y_tra_them === true && goiTv.at(-1)[1].p_hinh_thuc === 'video' && goiTv.at(-1)[1].p_cau_hoi === 'Đường huyết cao?', 'khách chọn bác sĩ, hình thức, câu hỏi: gửi đúng');
 kiem(/liên hệ/.test(await nem(() => LICH.kiemNhoTuVan({ hinh_thuc: 'zalo' }))) && /tối đa/.test(await nem(() => LICH.kiemNhoTuVan({ hinh_thuc: 'goi', cau_hoi: 'x'.repeat(1001) }))), 'hình thức lạ, câu hỏi quá dài bị chặn');
-kiem(LICH.trangThaiTuVan({ trang_thai: 'cho_goi' }) === 'Đang chờ bác sĩ gọi lại' && LICH.trangThaiTuVan({ trang_thai: 'khong_lien_lac' }) === 'Bác sĩ gọi không liên lạc được', 'trạng thái tư vấn cho khách');
+kiem(LICH.trangThaiTuVan({ trang_thai: 'cho_goi' }) === 'Chờ bác sĩ gọi' && LICH.trangThaiTuVan({ trang_thai: 'khong_lien_lac' }) === 'Không liên lạc được', 'trạng thái tư vấn cho khách');
 kiem(LICH.chuyenTuVanDuoc({ trang_thai: 'cho_goi' }, { vai_tro: ['to_truong'] }) && !LICH.chuyenTuVanDuoc({ trang_thai: 'cho_goi' }, { vai_tro: ['bac_si'] })
   && !LICH.chuyenTuVanDuoc({ trang_thai: 'da_tu_van' }, { vai_tro: ['to_truong'] }) && !LICH.chuyenTuVanDuoc({ trang_thai: 'cho_thanh_toan' }, { vai_tro: ['to_truong'] }), 'chỉ tổ trưởng chuyển được ca đang chờ bác sĩ');
 kiem(LICH.khoanGoiThemCho({ thanh_toan: [{ la_goi_them_bac_si: false, trang_thai: 'cho_xac_nhan' }, { id: 'g', la_goi_them_bac_si: true, trang_thai: 'cho_xac_nhan' }] }).id === 'g', 'tìm khoản gọi thêm đang chờ chuyển khoản');
@@ -174,8 +174,8 @@ kiem(QT.locNhanSu(nsNghe, '', 'tat_ca', true).length === 3, 'bỏ lọc nghề: 
 kiem(QT.locNhanSu(nsNghe, '', 'bac_si', false).length === 3, 'QLHC 2.10.0 chưa có cột nghề: không lọc, hiện tất cả');
 kiem(QT.locNhanSu(nsGia, 'duc', 'bac_si', false).map(n => n.nguoi_dung_id).join() === '1', 'dữ liệu không có trường nghề (QLHC 2.10.0) vẫn tìm được');
 kiem(QT.soChuaCoNghe(nsNghe) === 1 && QT.tenNghe(nsNghe[1]) === 'Điều dưỡng' && QT.tenNghe(nsGia[0]) === '', 'đếm người chưa điền nghề, tên nghề trống khi không có');
-kiem(/Điều dưỡng, không phải Bác sĩ/.test(QT.nhacNgheBacSi(nsNghe[1])) && QT.nhacNgheBacSi(nsNghe[0]) === '' && QT.nhacNgheBacSi(nsNghe[2]) === '' && QT.nhacNgheBacSi(nsGia[0]) === '', 'nhắc khi cấp Bác sĩ cho người khác nghề, không nhắc khi chưa có nghề');
-kiem(/Chỉ cấp trong app/.test(await nem(() => QT.kiemVaiNoiBo(['bac_si', 'to_truong']))), 'không cấp được vai của QLHC trong app');
+kiem(QT.nhacNgheBacSi(nsNghe[1]) === 'Nghề: Điều dưỡng' && QT.nhacNgheBacSi(nsNghe[0]) === '' && QT.nhacNgheBacSi(nsNghe[2]) === '' && QT.nhacNgheBacSi(nsGia[0]) === '', 'nhắc khi cấp Bác sĩ cho người khác nghề, không nhắc khi chưa có nghề');
+kiem(/Vai không hợp lệ/.test(await nem(() => QT.kiemVaiNoiBo(['bac_si', 'to_truong']))), 'không cấp được vai của QLHC trong app');
 kiem(QT.kiemVaiNoiBo(['quan_tri', 'bac_si', 'bac_si']).join() === 'bac_si,quan_tri', 'vai cấp trong app: bỏ trùng, sắp xếp');
 kiem(/Bác sĩ tư vấn: cấp 19\/12\/2026 \(QT\), bỏ 20\/12\/2026 \(QT2\)/.test(QT.dongLichSu({ vai_tro: 'bac_si', cap_luc: '2026-12-19T03:00:00Z', nguoi_cap: 'QT', ket_thuc_luc: '2026-12-20T03:00:00Z', nguoi_ket_thuc: 'QT2' })), 'dòng lịch sử cấp/bỏ vai');
 

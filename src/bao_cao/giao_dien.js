@@ -15,7 +15,7 @@ export async function veBaoCao() {
   const bc = await NV.moBaoCao(_thang);
   if (l !== A().luot()) return;
   const t = NV.tongTheoVai(bc.tong_hop);
-  $('#bc').innerHTML = `${bc.da_khoa ? `<div class="uk-alert">Kỳ đã khoá lúc ${gioVN(bc.khoa_luc)}. Số liệu không đổi nữa.</div>` : '<p class="mut">Tính theo lịch giao mẫu về lab trong tháng. Chưa khoá thì số liệu còn đổi.</p>'}
+  $('#bc').innerHTML = `${bc.da_khoa ? `<div class="uk-alert">Đã khoá kỳ ${gioVN(bc.khoa_luc)}</div>` : ''}
     ${NV.xemTatCa() ? `<div class="kpi"><div><b>${tien(t.thuc_hien)}</b><span>NGƯỜI LẤY MẪU</span></div><div><b>${tien(t.bac_si)}</b><span>BÁC SĨ</span></div><div><b>${tien(t.benh_vien)}</b><span>BỆNH VIỆN</span></div></div>` : ''}
     <div class="muc"><b>Tổng hợp theo người</b></div>
     ${bc.tong_hop.length ? `<div class="uk-tablewrap"><table class="uk-table"><thead><tr><th>Người</th><th>Vai</th><th>Số lịch</th><th>Số tiền</th></tr></thead><tbody>
@@ -24,7 +24,7 @@ export async function veBaoCao() {
       ${bc.chi_tiet.map(x => `<tr><td>${esc(x.ma_lich)}</td><td class="n">${tien(x.tien_xet_nghiem)}</td><td class="n">${tien(x.tien_phu_thu)}</td><td>${esc(x.ho_ten || 'Bệnh viện')}</td><td>${nhan(VAI_BAO_CAO, x.vai)}</td><td class="n">${tien(x.so_tien)}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
     ${NV.khoaDuoc(bc, _thang) ? '<button class="full" id="khoa">Khoá kỳ báo cáo tháng này</button>' : ''}`;
   if ($('#khoa')) $('#khoa').onclick = async () => {
-    if (!(await hop({ tieu: 'Khoá kỳ tháng ' + thangVN(_thang) + '?', noiDung: '<p>Khoá rồi thì số liệu chia tiền tháng này giữ nguyên, không tính lại nữa.</p>', nut: 'Khoá kỳ' }))) return;
-    try { await choNut($('#khoa'), () => NV.khoa(_thang)); toast('Đã khoá kỳ'); veBaoCao(); } catch (e) { toast(e.message); }
+    if (!(await hop({ tieu: 'Khoá kỳ tháng ' + thangVN(_thang) + '?', nut: 'Khoá kỳ' }))) return;
+    try { await choNut($('#khoa'), () => NV.khoa(_thang)); toast('Đã khoá'); veBaoCao(); } catch (e) { toast(e.message); }
   };
 }

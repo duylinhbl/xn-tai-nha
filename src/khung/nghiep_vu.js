@@ -29,7 +29,7 @@ export async function napToi() { const t = await DL.moToi(); datToi(t); return t
 // ---- đăng ký bằng OTP ----
 export async function guiMa(sdtNhap) {
   const sdt = chuanSdt(sdtNhap);
-  if (!sdt) throw new Error('Số điện thoại chưa đúng (10 số, bắt đầu bằng 03, 05, 07, 08, 09)');
+  if (!sdt) throw new Error('Số điện thoại không hợp lệ');
   const r = await DL.guiOtp(sdt);
   return { sdt, kenh: r.kenh, maThu: r.ma_thu || null };
 }
@@ -66,7 +66,7 @@ export async function vaoThu(vai) {
 export function emailNhanVien(sdtNhap) {
   let so = String(sdtNhap || '').replace(/\D/g, '');
   if (so.startsWith('84') && so.length === 11) so = '0' + so.slice(2);
-  if (!/^0\d{9}$/.test(so)) throw new Error('Số điện thoại gồm 10 chữ số, ví dụ 0912345678');
+  if (!/^0\d{9}$/.test(so)) throw new Error('Số điện thoại phải đủ 10 chữ số');
   return so + '@bv.local';
 }
 // Máy chủ giữ mật khẩu nhân viên: cấu hình nv_xac_thuc_url/key trên máy chủ XN; để trống (chế độ thử) là chính máy chủ XN.
@@ -79,8 +79,8 @@ export async function dangNhapNhanVien(sdtNhap, matKhau) {
   try { maTruyCap = await DL.dangNhapNguonNhanVien(mayChuXacThucNhanVien(), email, matKhau); }
   catch (e) {
     if (laSaiMatKhau(e)) throw new Error('Số điện thoại hoặc mật khẩu không đúng');
-    if (e && e.ma === 'over_request_rate_limit') throw new Error('Đăng nhập sai nhiều lần. Đề nghị thử lại sau ít phút');
-    throw new Error('Không kết nối được máy chủ Quản lý hành chính. Đề nghị thử lại sau');
+    if (e && e.ma === 'over_request_rate_limit') throw new Error('Sai quá số lần. Thử lại sau');
+    throw new Error('Không kết nối được máy chủ Quản lý hành chính');
   }
   try {
     const r = await DL.doiPhienNhanVien(maTruyCap);
@@ -89,7 +89,7 @@ export async function dangNhapNhanVien(sdtNhap, matKhau) {
     try { await DL.dangXuatNguonNhanVien(); } catch (_) { /* phiên QLHC tự hết hạn sau 1 giờ, không làm hỏng đăng nhập XN */ }
   }
   const t = await napToi();
-  if (!t.nhan_vien) { await thoat(); throw new Error('Tài khoản chưa được phân công làm xét nghiệm tại nhà'); }
+  if (!t.nhan_vien) { await thoat(); throw new Error('Tài khoản chưa được cấp quyền'); }
   return t;
 }
 // Mỗi lần mở app: nhân viên lấy từ QLHC được kiểm lại vai. QLHC đã thu vai thì đăng xuất ngay. Lỗi mạng thì để lần sau.

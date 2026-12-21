@@ -6,9 +6,9 @@ export const dsDichVu = () => DL.dsDichVu();
 export function kiemDichVu(f) {
   const ten = String(f.ten || '').trim(), ma_his = String(f.ma_his || '').trim().toUpperCase();
   const don_gia = Number(String(f.don_gia || '').replace(/[.,\s]/g, ''));
-  if (ten.length < 2) throw new Error('Nhập tên dịch vụ');
-  if (!ma_his) throw new Error('Nhập mã dịch vụ trên HIS');
-  if (!Number.isInteger(don_gia) || don_gia < 0) throw new Error('Đơn giá là số đồng, không âm');
+  if (ten.length < 2) throw new Error('Chưa nhập tên dịch vụ');
+  if (!ma_his) throw new Error('Chưa nhập mã HIS');
+  if (!Number.isInteger(don_gia) || don_gia < 0) throw new Error('Đơn giá không hợp lệ');
   if (!['thuong_quy', 'tam_soat', 'cao_cap'].includes(f.nhom)) throw new Error('Chọn nhóm');
   return { ten, ma_his, don_gia, nhom: f.nhom, hoat_dong: !!(f.hoat_dong && f.hoat_dong.length) };
 }
@@ -42,7 +42,7 @@ export const locTheoNghe = (loc, coNghe) => loc === 'bac_si' && coNghe;
 export const soChuaCoNghe = ds => ds.filter(n => !n.nghe_nghiep_ma).length;
 // Cấp vai Bác sĩ cho người QLHC ghi nghề khác: nhắc (không chặn, vì có thể y sĩ được giao tư vấn)
 export const nhacNgheBacSi = n => n.nghe_nghiep_ma && n.nghe_nghiep_ma !== NGHE_BAC_SI
-  ? 'Phần mềm Quản lý hành chính ghi nghề ' + tenNghe(n) + ', không phải Bác sĩ' : '';
+  ? 'Nghề: ' + tenNghe(n) : '';
 // Tìm theo tên (gõ không dấu cũng được) hoặc SĐT; loc: 'tat_ca' | 'co_vai' (có vai trong app hoặc vai QLHC) | 'bac_si' (nghề bác sĩ)
 export function locNhanSu(ds, tuKhoa = '', loc = 'tat_ca', coNghe = true) {
   const k = khongDau(tuKhoa).trim(), so = String(tuKhoa).replace(/\D/g, '');
@@ -52,8 +52,8 @@ export function locNhanSu(ds, tuKhoa = '', loc = 'tat_ca', coNghe = true) {
 }
 // Lý do người này chưa vào app được (để quản trị biết), trống = vào được
 export function canhBaoNhanSu(n) {
-  if (!n.dang_lam) return 'Đã nghỉ trên phần mềm Quản lý hành chính';
-  if (!n.co_tai_khoan_qlhc) return 'Chưa có tài khoản Quản lý hành chính nên chưa đăng nhập được';
+  if (!n.dang_lam) return 'Đã nghỉ việc';
+  if (!n.co_tai_khoan_qlhc) return 'Chưa có tài khoản QLHC';
   if (!n.vai_xn.length && !n.vai_qlhc.length) return 'Chưa có vai nào';
   return '';
 }
@@ -63,7 +63,7 @@ export function dongLichSu(v) {
 }
 export function kiemVaiNoiBo(chon) {
   const ds = [...new Set(chon || [])];
-  if (ds.some(v => !VAI_NOI_BO.includes(v))) throw new Error('Chỉ cấp trong app được vai Nhận mẫu, Bác sĩ, Quản trị');
+  if (ds.some(v => !VAI_NOI_BO.includes(v))) throw new Error('Vai không hợp lệ');
   return ds.sort();
 }
 export const luuVaiNoiBo = (nguonId, chon) => DL.luuVaiNoiBo(nguonId, kiemVaiNoiBo(chon));

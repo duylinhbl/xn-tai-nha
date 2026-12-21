@@ -29,7 +29,6 @@ export async function veHoSo() {
   if (!conMoi(l)) return;
   const h = NV.hoSo() || {}, laMoi = !NV.hoSo();
   khung().innerHTML = `<div class="muc"><b>${laMoi ? 'Khai báo hồ sơ' : 'Hồ sơ của tôi'}</b><span>${esc(h.so_dien_thoai || '')}</span></div>
-    ${laMoi ? '<p class="mut">Khai một lần, lần sau đặt lịch không phải nhập lại.</p>' : ''}
     <form id="fh" class="card form">
       <label>Họ và tên<input name="ho_ten" autocomplete="name" value="${esc(h.ho_ten || '')}" required></label>
       ${oNgaySinh('ngay_sinh', ngayVN(h.ngay_sinh))}
@@ -46,7 +45,7 @@ export async function veHoSo() {
     choNut($('#fh button'), async () => {
       try {
         await NV.luuHoSo(NV.kiemHoSo(f, dm.dieu_khoan.id));
-        await A().napLaiToi(); toast('Đã lưu hồ sơ');
+        await A().napLaiToi(); toast('Đã lưu');
         A().moThe(laMoi ? 'dat_lich' : 'lich_cua_toi');
       } catch (e) { $('#loi').innerHTML = baoLoi(e); }
     });
@@ -75,12 +74,11 @@ export async function veDatLich() {
         <label>Địa chỉ lấy mẫu<textarea name="dia_chi_lay_mau" rows="2" required>${esc(h.dia_chi || '')}</textarea></label>
         <div class="hai"><label>Ngày hẹn<input type="date" name="ngay_hen" min="${tu}" max="${den}" required></label>
         <fieldset><legend>Buổi</legend><label class="chon"><input type="radio" name="buoi_hen" value="sang" checked>Sáng</label><label class="chon"><input type="radio" name="buoi_hen" value="chieu">Chiều</label></fieldset></div></div>
-      <div class="card"><h3>2. Câu hỏi sức khỏe</h3><p class="mut">Chỉ nhân viên được giao lịch này mới xem được, mỗi lần xem đều ghi lại.</p>${dm.cau_hoi.map(cauHoi).join('')}</div>
+      <div class="card"><h3>2. Câu hỏi sức khỏe</h3>${dm.cau_hoi.map(cauHoi).join('')}</div>
       <div class="card"><h3>3. Xét nghiệm muốn làm <span class="mut">(không bắt buộc)</span></h3>
-        <p class="mut">Nhân viên sẽ gọi tư vấn. Danh sách chốt cuối cùng do người lấy mẫu cùng anh/chị xác nhận tại nhà.</p>
         ${NV.nhomDichVu(dm.dich_vu).map(g => `<details class="nhom"><summary>${nhan(NHOM_DV, g.nhom)} (${g.ds.length})</summary>${g.ds.map(d => `<label class="chon dv"><input type="checkbox" name="dich_vu" value="${d.id}"><span>${esc(d.ten)}</span><b>${tien(d.don_gia)}</b></label>`).join('')}</details>`).join('')}
-        <div class="tam-tinh">Tạm tính tiền xét nghiệm: <b id="tt">0 đ</b><span class="mut"> (chưa gồm phí lấy mẫu tại nhà)</span></div></div>
-      <div class="card"><label>Ghi chú cho bệnh viện<textarea name="ghi_chu" rows="2" placeholder="Ví dụ: gọi trước 30 phút, nhà hẻm 12"></textarea></label></div>
+        <div class="tam-tinh">Tạm tính: <b id="tt">0 đ</b><span class="mut"> (chưa gồm phí lấy mẫu)</span></div></div>
+      <div class="card"><label>Ghi chú cho bệnh viện<textarea name="ghi_chu" rows="2"></textarea></label></div>
       <div id="loi"></div><button class="full">Gửi đăng ký</button></form>`;
   const capNhatTien = () => { $('#tt').textContent = tien(NV.tamTinh($$('[name=dich_vu]:checked').map(x => +x.value), dm.dich_vu)); };
   $$('[name=dich_vu]').forEach(o => o.onchange = capNhatTien);
@@ -89,7 +87,7 @@ export async function veDatLich() {
     choNut($('#fd button.full'), async () => {
       try {
         const r = await NV.dangKyLich(NV.kiemDatLich(docForm(ev.target), dm));
-        toast('Đã gửi đăng ký ' + r.ma_lich);
+        toast('Đã gửi. Mã lịch ' + r.ma_lich);
         A().moThe('lich_cua_toi');
       } catch (e) { $('#loi').innerHTML = baoLoi(e); $('#loi').scrollIntoView({ block: 'center' }); }
     });

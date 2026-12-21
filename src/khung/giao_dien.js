@@ -78,7 +78,7 @@ function veDangNhap(kieu = 'moi', thongDiep = '') {
       <div id="dn-than"></div>
     </div>
     <p class="dn-doi">${laNv ? '<button class="lk" data-k="moi">Khách hàng đặt lịch xét nghiệm</button>' : '<button class="lk" data-k="nv">Nhân viên bệnh viện đăng nhập</button>'}</p>
-    ${NV.cheDoThu() ? `<div class="dn-thu card"><b>Bản thử: vào nhanh theo vai</b><p class="mut">Dữ liệu giả, chỉ để bấm thử. Khi dùng thật sẽ tắt phần này.</p>
+    ${NV.cheDoThu() ? `<div class="dn-thu card"><b>Bản thử</b>
       <div class="chips">${NV.VAI_THU.map(([v, c]) => `<button class="chip" data-v="${v}">${esc(c)}</button>`).join('')}</div></div>` : ''}
     <p class="dn-chan mut">Phiên bản ${esc(BAN)}</p></div><div id="toast" role="status"></div>`;
   $$('[data-k]').forEach(b => b.onclick = () => veDangNhap(b.dataset.k));
@@ -90,7 +90,7 @@ function veDangNhap(kieu = 'moi', thongDiep = '') {
 function veDangNhapNhanVien() {
   $('#dn-than').innerHTML = `<form id="f4"><label>Số điện thoại<input name="sdt" type="tel" inputmode="tel" autocomplete="username" placeholder="09xx xxx xxx" required></label>
     <label>Mật khẩu<input name="mk" type="password" autocomplete="current-password" required></label>
-    <p class="mut">Dùng số điện thoại và mật khẩu của phần mềm Quản lý hành chính. Quên hoặc cần đổi mật khẩu: thực hiện trên phần mềm Quản lý hành chính.</p>
+    <p class="mut">Tài khoản Quản lý hành chính</p>
     <div id="loi"></div><button class="full">Đăng nhập</button></form>`;
   $('#f4').onsubmit = ev => { ev.preventDefault();
     const sdt = ev.target.sdt.value, mk = ev.target.mk.value;
@@ -101,7 +101,7 @@ function veDangNhapNhanVien() {
 }
 function veBuocSdt() {
   $('#dn-than').innerHTML = `<form id="f1"><label>Số điện thoại<input name="sdt" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xx xxx xxx" required></label>
-    <p class="mut">Bệnh viện gửi mã xác nhận 6 số qua Zalo tới số này.</p><div id="loi"></div><button class="full">Gửi mã</button></form>`;
+    <p class="mut">Mã xác nhận gửi qua Zalo</p><div id="loi"></div><button class="full">Gửi mã</button></form>`;
   $('#f1').onsubmit = ev => { ev.preventDefault(); const nut = $('#f1 button');
     choNut(nut, async () => {
       try { const r = await NV.guiMa(ev.target.sdt.value); veBuocMa(r); } catch (e) { $('#loi').innerHTML = baoLoi(e); }
@@ -109,7 +109,7 @@ function veBuocSdt() {
 }
 function veBuocMa({ sdt, kenh, maThu }) {
   $('#dn-than').innerHTML = `<form id="f2"><p>Mã đã gửi ${kenh === 'zalo' ? 'qua Zalo' : ''} tới <b>${esc(sdt)}</b>.</p>
-    ${maThu ? `<div class="uk-alert">Bản thử chưa gửi Zalo thật. Mã thử: <b>${esc(maThu)}</b></div>` : ''}
+    ${maThu ? `<div class="uk-alert">Mã thử: <b>${esc(maThu)}</b></div>` : ''}
     <label>Mã xác nhận<input name="ma" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 số" required></label>
     <div id="loi"></div><button class="full">Xác nhận</button><button type="button" class="full sec" id="doiso">Đổi số điện thoại</button></form>`;
   $('#doiso').onclick = veBuocSdt;
@@ -119,7 +119,7 @@ function veBuocMa({ sdt, kenh, maThu }) {
     }); };
 }
 function veDangNhapLai() {
-  $('#dn-than').innerHTML = `<form id="f3"><label>Số điện thoại hoặc mã lịch<input name="dd" autocomplete="username" placeholder="0900000001 hoặc XN2612-00001" required></label>
+  $('#dn-than').innerHTML = `<form id="f3"><label>Số điện thoại hoặc mã lịch<input name="dd" autocomplete="username" required></label>
     ${oNgaySinh('ns')}
     <div id="loi"></div><button class="full">Đăng nhập</button></form>`;
   ganONgay($('#f3 [name=ns]'));

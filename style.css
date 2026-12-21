@@ -32,7 +32,6 @@ header .thoat .hinh{width:22px;height:22px}
 main{padding:16px;max-width:680px;margin:0 auto}
 /* ---- chữ, khối ---- */
 .mut{color:var(--mut);font-size:14px}
-label .goi-y{display:block;margin-top:4px;font-weight:400;font-size:13px;color:var(--mut)}
 .hero{margin:0 0 14px}.hero>b{display:block;font-size:22px;font-weight:700;line-height:1.25;letter-spacing:-.02em}
 .hero .so{margin-top:4px;font-size:14px;color:var(--mut)}.hero .so b{color:var(--pri)}
 .muc{display:flex;align-items:baseline;gap:10px;margin:24px 0 10px}

@@ -65,7 +65,7 @@ export const docTraLoi = v => Array.isArray(v) ? v.join(', ') : v === 'co' || v 
 export const xemSucKhoe = id => DL.sucKhoe(id);
 
 const canDv = ids => { if (!ids || !ids.length) throw new Error('Chọn ít nhất một dịch vụ'); return ids.map(Number); };
-const canLyDo = s => { s = String(s || '').trim(); if (s.length < 3) throw new Error('Ghi lý do'); return s; };
+const canLyDo = s => { s = String(s || '').trim(); if (s.length < 3) throw new Error('Chưa nhập lý do'); return s; };
 export const xacNhan = (id, ids, ghiChu) => DL.xacNhan(id, canDv(ids), String(ghiChu || '').trim());
 export const phanViec = (id, nguoi) => { if (!nguoi) throw new Error('Chọn người lấy mẫu'); return DL.phanViec(id, nguoi); };
 export const moKhoaDichVu = (id, lyDo) => DL.moKhoaDichVu(id, canLyDo(lyDo));
@@ -73,7 +73,7 @@ export const nhanViec = id => DL.nhanViec(id);
 export const chotDichVu = (id, ids) => DL.chotDichVu(id, canDv(ids));
 export const khachXacNhanTrenMay = id => DL.khachXacNhan(id, 'tren_may_khach');
 export async function khachKyTrenMayNv(id, anh) {
-  if (!anh) throw new Error('Mời khách ký vào khung');
+  if (!anh) throw new Error('Chưa ký');
   const p = await DL.taiChuKy(id, anh);
   return DL.khachXacNhan(id, 'ky_tren_may_nv', p);
 }
@@ -82,7 +82,7 @@ export const layMau = id => DL.layMau(id);
 export const giaoMau = id => DL.giaoMau(id);
 export function nhanMau(id, maBn) {
   const m = String(maBn || '').trim().toUpperCase();
-  if (m.length < 3) throw new Error('Nhập mã bệnh nhân trên HIS');
+  if (m.length < 3) throw new Error('Chưa nhập mã bệnh nhân HIS');
   return DL.nhanMau(id, m);
 }
 export const huy = (id, lyDo) => DL.huy(id, canLyDo(lyDo));
@@ -96,7 +96,7 @@ export const tuVanDangMo = v => v.trang_thai === 'cho_thanh_toan' || v.trang_tha
 // Khách đánh giá được: bác sĩ đã tư vấn, chưa đánh giá, còn trong hạn (24 giờ từ lúc bác sĩ gọi xong)
 export const duocDanhGia = (v, nay = new Date()) => v.trang_thai === 'da_tu_van' && !v.phan_hoi && (!v.han_phan_hoi || new Date(v.han_phan_hoi) > nay);
 export function kiemNhoTuVan(f) {
-  if (!HINH_THUC_TU_VAN[f.hinh_thuc]) throw new Error('Chọn cách bác sĩ liên hệ');
+  if (!HINH_THUC_TU_VAN[f.hinh_thuc]) throw new Error('Chọn hình thức liên hệ');
   const cauHoi = String(f.cau_hoi || '').trim();
   if (cauHoi.length > CAU_HOI_TOI_DA) throw new Error('Câu hỏi tối đa ' + CAU_HOI_TOI_DA + ' ký tự');
   return { bacSi: f.bs || null, hinhThuc: f.hinh_thuc, cauHoi: cauHoi || null };

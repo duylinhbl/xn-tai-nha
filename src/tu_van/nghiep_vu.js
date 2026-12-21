@@ -35,7 +35,7 @@ export async function moHoSo(id) {
 export function kiemLanGoi(f) {
   if (!KET_QUA_GOI[f.ket_qua]) throw new Error('Chọn kết quả cuộc gọi');
   const ghiChu = String(f.ghi_chu || '').trim();
-  if (f.ket_qua === 'da_tu_van' && ghiChu.length < 3) throw new Error('Ghi chú nội dung đã tư vấn để lần sau đọc lại');
+  if (f.ket_qua === 'da_tu_van' && ghiChu.length < 3) throw new Error('Chưa nhập ghi chú');
   if (ghiChu.length > 2000) throw new Error('Ghi chú tối đa 2000 ký tự');
   return { ketQua: f.ket_qua, ghiChu };
 }
