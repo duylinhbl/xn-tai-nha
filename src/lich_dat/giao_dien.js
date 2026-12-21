@@ -2,7 +2,7 @@
 import * as NV from './nghiep_vu.js';
 import { $, $$, esc, toast, khung, baoLoi, dangTai, trong, hop, choNut } from '../chung/khung.js';
 import { ngayVN, gioVN, tien, tuoi } from '../chung/ngay.js';
-import { TRANG_THAI, BUOI, GIOI_TINH, NHOM_DV, HINH_THUC, TRANG_THAI_TIEN, HANH_DONG, PHAN_HOI, nhan } from '../chung/nhan.js';
+import { TRANG_THAI, BUOI, GIOI_TINH, NHOM_DV, HINH_THUC, TRANG_THAI_TIEN, HANH_DONG, PHAN_HOI, HINH_THUC_TU_VAN, nhan } from '../chung/nhan.js';
 import { dongLich } from '../chung/the_lich.js';
 import { hinh } from '../chung/hinh.js';
 import { app as A } from '../chung/ung_dung.js';
@@ -43,8 +43,8 @@ export async function veChiTiet(id) {
     nhan_viec: ['Nhận việc', 'chinh'], chot_dv: [NV.coDvChot(ct) ? 'Sửa dịch vụ chốt' : 'Chốt dịch vụ', NV.coDvChot(ct) ? 'phu' : 'chinh'],
     ky_tren_may_nv: ['Khách ký trên máy tôi', 'chinh'], khach_xac_nhan: ['Xác nhận dịch vụ và số tiền', 'chinh'],
     thu_tien: ['Thu tiền', 'chinh'], mo_khoa_dv: ['Mở khoá danh sách dịch vụ', 'phu'], lay_mau: ['Đã lấy mẫu', 'chinh'],
-    giao_mau: ['Đã giao mẫu về lab', 'chinh'], nhan_mau: ['Nhận mẫu, nhập mã BN', 'chinh'], tu_van: ['Nhờ bác sĩ gọi tư vấn', 'phu'],
-    phan_hoi: ['Đánh giá cuộc gọi tư vấn', 'chinh'], huy: ['Hủy lịch', 'nguy']
+    giao_mau: ['Đã giao mẫu về lab', 'chinh'], nhan_mau: ['Nhận mẫu, nhập mã BN', 'chinh'], tu_van: ['Nhờ bác sĩ tư vấn', 'phu'],
+    phan_hoi: ['Đánh giá cuộc tư vấn', 'chinh'], huy_goi_them: ['Hủy gọi thêm bác sĩ', 'phu'], huy: ['Hủy lịch', 'nguy']
   };
   const dongDv = ds => ds.length ? '<ul class="dv-ds">' + ds.map(d => `<li><span>${esc(d.ten)}</span><b>${tien(d.don_gia)}</b></li>`).join('') + '</ul>' : '<p class="mut">Chưa có.</p>';
   const tenGd = { khach_chon: 'Khách chọn khi đăng ký', du_kien: 'Dự kiến (chăm sóc ghi khi gọi)', chot: 'Đã chốt tại nhà' + (ct.la_khoa_dich_vu ? ' · đã khoá' : '') };
@@ -68,10 +68,16 @@ export async function veChiTiet(id) {
       ${Number(ct.tien_xet_nghiem) ? `<dl class="tien"><dt>Tiền xét nghiệm</dt><dd>${tien(ct.tien_xet_nghiem)}</dd><dt>Phí lấy mẫu tại nhà</dt><dd>${tien(ct.tien_phu_thu)}</dd><dt>Tổng cộng</dt><dd><b>${tien(ct.tong_tien)}</b></dd></dl>` : ''}</div>
     ${ct.thanh_toan.length ? `<div class="card"><h3>Thanh toán</h3>${ct.thanh_toan.map(t => `<div class="dong"><span>${nhan(HINH_THUC, t.hinh_thuc)} · ${gioVN(t.thu_luc)}</span><b>${tien(t.so_tien)}</b><span class="tag ${t.trang_thai === 'da_xac_nhan' ? 'grn' : 'amb'}">${nhan(TRANG_THAI_TIEN, t.trang_thai)}</span></div>`).join('')}</div>` : ''}
     ${ct.trang_thai === 'da_chot_dv' && ct.la_cua_toi ? veKhungQr(ct) : ''}
-    ${ct.tu_van.length ? `<div class="card"><h3>Tư vấn</h3>${ct.tu_van.map(v => `<div class="dong"><span>${v.la_goi_them ? 'Gọi thêm' : 'Lần đầu'}${v.bac_si ? ' · ' + esc(v.bac_si) : ''}</span><span>${v.goi_luc ? 'Đã gọi ' + gioVN(v.goi_luc) : 'Chờ bác sĩ gọi'}</span>${v.phan_hoi ? `<span class="tag">${nhan(PHAN_HOI, v.phan_hoi)}</span>` : ''}${Number(v.tien_goi_them) ? `<b>${tien(v.tien_goi_them)}</b>` : ''}</div>`).join('')}</div>` : ''}
+    ${ct.la_cua_toi && NV.khoanGoiThemCho(ct) ? veKhungQrGoiThem(ct, NV.khoanGoiThemCho(ct)) : ''}
+    ${ct.tu_van.length ? `<div class="card"><h3>Tư vấn</h3>${ct.tu_van.map(v => veDongTuVan(v)).join('')}</div>` : ''}
     <div class="card"><h3>Kết quả</h3>${ct.ket_qua.length ? ct.ket_qua.map(p => `<div class="dong"><span>Phiếu ngày ${ngayVN(p.ngay_ket_qua)}</span></div>`).join('') : '<p class="mut">Có kết quả, app sẽ báo và hiện ở đây. Phần đọc kết quả từ LIS đang làm riêng.</p>'}</div>
     ${nv ? `<details class="card nk"><summary>Nhật ký (${ct.nhat_ky.length})</summary><ol>${ct.nhat_ky.map(g => `<li><b>${esc(nhan(HANH_DONG, g.hanh_dong))}</b> · ${esc(g.nguoi)} · ${gioVN(g.luc)}${g.ghi_chu ? `<div class="mut">${esc(g.ghi_chu)}</div>` : ''}</li>`).join('')}</ol></details>` : ''}`;
   $('#lui').onclick = () => A().quayLai();
+  $$('[data-chuyen]').forEach(n => n.onclick = async () => {
+    const bacSi = await chonBacSi('Chuyển ca tư vấn ' + ct.ma_lich, 'Bác sĩ được chọn nhận thông báo và gọi lại cho khách.', false);
+    if (bacSi === null) return;
+    try { await choNut(n, () => NV.chuyenTuVan(n.dataset.chuyen, bacSi)); toast('Đã chuyển ca'); veChiTiet(id); } catch (e) { toast(e.message); }
+  });
   if ($('#sk')) $('#sk').onclick = () => choNut($('#sk'), async () => {
     try {
       const ds = await NV.xemSucKhoe(id);
@@ -89,6 +95,22 @@ function veKhungQr(ct) {
     <div class="qr-o" aria-label="Chỗ hiện mã QR">QR</div>
     <dl class="dl2"><dt>Số tiền</dt><dd><b>${tien(ct.tong_tien)}</b></dd><dt>Nội dung</dt><dd><b>${esc(NV.noiDungChuyenKhoan(ct))}</b></dd></dl>
     <p class="mut">Bản thử chưa có tài khoản ngân hàng của bệnh viện nên chưa hiện mã QR thật. Anh/chị cũng có thể trả tiền mặt cho nhân viên lấy mẫu.</p></div>`;
+}
+
+// Khung chuyển khoản tiền gọi thêm bác sĩ (Kế toán xác nhận xong app mới chuyển cho bác sĩ)
+function veKhungQrGoiThem(ct, kt) {
+  return `<div class="card qr"><h3>Chuyển khoản gọi thêm bác sĩ ${tien(kt.so_tien)}</h3>
+    <div class="qr-o" aria-label="Chỗ hiện mã QR">QR</div>
+    <dl class="dl2"><dt>Số tiền</dt><dd><b>${tien(kt.so_tien)}</b></dd><dt>Nội dung</dt><dd><b>${esc(NV.noiDungChuyenKhoan(ct))} BS</b></dd></dl>
+    <p class="mut">Kế toán bệnh viện xác nhận tiền về xong, app chuyển yêu cầu cho bác sĩ và bác sĩ gọi lại cho anh/chị. Bản thử chưa có mã QR thật.</p></div>`;
+}
+// Một dòng tư vấn: lần đầu hay gọi thêm, bác sĩ, cách liên hệ, trạng thái; gọi không được thì hiện giờ các lần bác sĩ gọi
+function veDongTuVan(v) {
+  const kln = v.lan_khong_lien_lac || [];
+  return `<div class="dong"><span>${v.la_goi_them ? 'Gọi thêm' : 'Lần đầu'} · ${esc(v.bac_si || 'Bác sĩ nào cũng được')} · ${esc(nhan(HINH_THUC_TU_VAN, v.hinh_thuc))}</span>
+    <span>${esc(NV.trangThaiTuVan(v))}${v.goi_luc ? ' ' + gioVN(v.goi_luc) : ''}</span>${v.phan_hoi ? `<span class="tag">${nhan(PHAN_HOI, v.phan_hoi)}</span>` : ''}${Number(v.tien_goi_them) ? `<b>${tien(v.tien_goi_them)}</b>` : ''}${NV.chuyenTuVanDuoc(v) ? `<button class="sec nho" data-chuyen="${v.id}">Chuyển bác sĩ</button>` : ''}</div>
+    ${v.trang_thai === 'khong_lien_lac' ? `<p class="mut">Bác sĩ đã gọi ${kln.length} lần lúc ${kln.map(gioVN).join(', ')} nhưng không liên lạc được.</p>` : ''}
+    ${v.cau_hoi ? `<p class="mut">Câu hỏi của anh/chị: ${esc(v.cau_hoi)}</p>` : ''}`;
 }
 
 const chonDichVu = (dm, chon) => {
@@ -162,17 +184,23 @@ async function lamBuoc(b, ct, nut) {
       if (!r) return;
       await choNut(nut, () => NV.nhanMau(id, r.ma)); xong('Đã nhận mẫu');
     } else if (b === 'tu_van') {
-      let kq = await choNut(nut, () => NV.nhoTuVan(id));
+      const f = await hopNhoTuVan();
+      if (!f) return;
+      let kq = await choNut(nut, () => NV.nhoTuVan(id, f));
       if (kq.can_dong_y) {
-        const r = await hop({ tieu: 'Gọi bác sĩ thêm lần nữa', nut: 'Đồng ý trả thêm',
-          noiDung: `<p>Lần tư vấn đầu đã gồm trong phí. Gọi thêm một lần nữa, anh/chị trả thêm <b>${tien(kq.tien_goi_them)}</b>.</p>` });
+        const r = await hop({ tieu: 'Gọi thêm bác sĩ khác', nut: 'Đồng ý trả thêm',
+          noiDung: `<p>Lần tư vấn đầu đã gồm trong phí. Gọi thêm một bác sĩ khác, anh/chị trả thêm <b>${tien(kq.tien_goi_them)}</b>. Anh/chị chuyển khoản xong, bệnh viện xác nhận rồi bác sĩ mới gọi lại.</p>` });
         if (!r) return;
-        kq = await choNut(nut, () => NV.nhoTuVan(id, true));
+        kq = await choNut(nut, () => NV.nhoTuVan(id, f, true));
       }
-      xong('Đã gửi, bác sĩ sẽ gọi anh/chị');
+      xong(kq.cho_thanh_toan ? 'Đã ghi. Anh/chị chuyển khoản theo khung bên dưới, bệnh viện xác nhận xong bác sĩ sẽ gọi lại'
+        : kq.trong_gio ? 'Đã gửi. Bác sĩ sẽ gọi lại cho anh/chị' : 'Đã gửi. Bác sĩ sẽ gọi lại trong giờ hành chính (' + kq.gio_hanh_chinh + ')');
+    } else if (b === 'huy_goi_them') {
+      if (!(await hop({ tieu: 'Hủy gọi thêm bác sĩ?', nut: 'Hủy yêu cầu', nguy: true, noiDung: '<p class="mut">Chỉ hủy được khi anh/chị chưa chuyển khoản.</p>' }))) return;
+      await choNut(nut, () => NV.huyGoiThem(ct)); xong('Đã hủy yêu cầu gọi thêm');
     } else if (b === 'phan_hoi') {
-      const v = ct.tu_van.find(x => x.goi_luc && !x.phan_hoi);
-      const r = await hop({ tieu: 'Cuộc gọi tư vấn thế nào?', nut: 'Gửi',
+      const v = ct.tu_van.find(x => NV.duocDanhGia(x));
+      const r = await hop({ tieu: 'Anh/chị thấy cuộc tư vấn thế nào?', nut: 'Gửi',
         noiDung: '<label class="chon"><input type="radio" name="kq" value="hai_long">Hài lòng</label><label class="chon"><input type="radio" name="kq" value="chua_hai_long">Chưa hài lòng</label>',
         kiem: d => !d.kq && 'Chọn một ý' });
       if (!r) return;
@@ -184,6 +212,29 @@ async function lamBuoc(b, ct, nut) {
       xong({ nhan_viec: 'Đã nhận việc, đã báo khách', lay_mau: 'Đã ghi lấy mẫu', giao_mau: 'Đã báo lab nhận mẫu' }[b]);
     }
   } catch (e) { toast(e.message || String(e)); }
+}
+
+// Khách nhờ tư vấn: chọn bác sĩ (hoặc bác sĩ nào cũng được), cách liên hệ, câu hỏi. Trả dữ liệu form hoặc null nếu bấm Hủy.
+async function hopNhoTuVan() {
+  const [ds, gio] = await Promise.all([NV.dsBacSi(), NV.gioHanhChinh()]);
+  return hop({ tieu: 'Nhờ bác sĩ tư vấn', nut: 'Gửi',
+    kiem: f => { try { NV.kiemNhoTuVan(f); return null; } catch (e) { return e.message; } },
+    noiDung: `<p class="mut">Bác sĩ gọi lại cho anh/chị theo số điện thoại đã đăng ký, trong giờ hành chính (${esc(gio.mo_ta)}).${gio.trong_gio ? '' : ' Bây giờ đã ngoài giờ, bác sĩ sẽ gọi trong giờ làm việc kế tiếp.'}</p>
+      <fieldset><legend>Bác sĩ</legend><label class="chon"><input type="radio" name="bs" value="${NV.BAC_SI_NAO_CUNG_DUOC}" checked>Bác sĩ nào cũng được</label>
+      ${ds.map(x => `<label class="chon"><input type="radio" name="bs" value="${esc(x.id)}">${esc(x.ho_ten)}</label>`).join('')}</fieldset>
+      <fieldset><legend>Bác sĩ liên hệ bằng</legend>${Object.entries(HINH_THUC_TU_VAN).map(([v, c], i) => `<label class="chon"><input type="radio" name="hinh_thuc" value="${v}" ${i ? '' : 'checked'}>${esc(c)}</label>`).join('')}</fieldset>
+      <label>Câu hỏi cho bác sĩ (không bắt buộc)<textarea name="cau_hoi" rows="3" maxlength="${NV.CAU_HOI_TOI_DA}" placeholder="Ví dụ: chỉ số đường huyết của tôi có cần khám thêm không?"></textarea></label>` });
+}
+
+// Tổ trưởng chọn bác sĩ để chuyển ca: trả id, '' (trả về ca chung), hoặc null nếu bấm Hủy
+async function chonBacSi(tieu, ghiChu, laKhach) {
+  const ds = await NV.dsBacSi();
+  const r = await hop({ tieu, nut: laKhach ? 'Gửi' : 'Chuyển', kiem: d => d.bs === null && 'Chọn một ý',
+    noiDung: `<p class="mut">${esc(ghiChu)}</p>
+      <label class="chon"><input type="radio" name="bs" value="${NV.BAC_SI_NAO_CUNG_DUOC}" ${laKhach ? 'checked' : ''}>${laKhach ? 'Bác sĩ nào cũng được' : 'Trả về ca chung (bác sĩ nào cũng nhận được)'}</label>
+      ${ds.map(b => `<label class="chon"><input type="radio" name="bs" value="${esc(b.id)}">${esc(b.ho_ten)}</label>`).join('')}
+      ${ds.length ? '' : '<p class="mut">Hiện chưa có bác sĩ nào nhận tư vấn trên app.</p>'}` });
+  return r ? r.bs : null;
 }
 
 // Khung ký tay trên canvas (chuột, bút, ngón tay)

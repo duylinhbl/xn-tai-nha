@@ -21,7 +21,11 @@ export const VAI_BAO_CAO = { thuc_hien: 'Người lấy mẫu', bac_si: 'Bác s�
 export const HANH_DONG = {
   dang_ky: 'Khách đăng ký', xac_nhan: 'Chăm sóc xác nhận', phan_viec: 'Phân việc', nhan_viec: 'Nhận việc', chot_dv: 'Khách xác nhận dịch vụ',
   mo_khoa_dv: 'Mở khoá dịch vụ', thu_tien: 'Thu tiền', xac_nhan_tien: 'Kế toán xác nhận tiền', lay_mau: 'Lấy mẫu', giao_mau: 'Giao mẫu về lab',
-  nhan_mau: 'Lab nhận mẫu', huy: 'Hủy lịch', sua: 'Sửa'
+  nhan_mau: 'Lab nhận mẫu', huy: 'Hủy lịch', sua: 'Sửa',
+  goi_them_bac_si: 'Khách đồng ý trả tiền gọi thêm bác sĩ', huy_goi_them_bac_si: 'Khách hủy gọi thêm bác sĩ'
 };
-export const PHAN_HOI = { hai_long: 'Hài lòng', chua_hai_long: 'Chưa hài lòng' };
+export const PHAN_HOI = { hai_long: 'Hài lòng', chua_hai_long: 'Chưa hài lòng', khong_tuong_tac: 'Không đánh giá sau 24 giờ' };
+// Hình thức khách chọn khi nhờ tư vấn (thiết kế 04/12). Bác sĩ liên hệ bằng điện thoại của mình.
+export const HINH_THUC_TU_VAN = { goi: 'Gọi điện', nhan: 'Nhắn tin', video: 'Gọi video' };
+export const TRANG_THAI_TU_VAN = { cho_thanh_toan: 'Chờ trả tiền gọi thêm', cho_goi: 'Đang chờ bác sĩ gọi lại', da_tu_van: 'Đã tư vấn', khong_lien_lac: 'Bác sĩ gọi không liên lạc được', huy: 'Đã hủy' };
 export const nhan = (bang, ma) => (bang && bang[ma]) || ma || '';

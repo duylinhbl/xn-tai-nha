@@ -2,6 +2,23 @@
 
 Mới nhất ở trên. Số theo chính.phụ.vá (docs/QUY_UOC.md mục 7). Chưa có bản dùng thật; mọi bản 0.x chỉ chạy trên dữ liệu giả.
 
+## 0.5.0 (19/12/2026)
+
+**Thêm**
+- Nhân viên bệnh viện đăng nhập bằng số điện thoại và mật khẩu của phần mềm Quản lý hành chính (ô "Nhân viên bệnh viện đăng nhập"). Mật khẩu chỉ gửi tới máy chủ Quản lý hành chính; máy chủ XN nhận phiên, hỏi lại máy chủ đó rồi cấp phiên XN. Khớp QLHC 2.10.0 (view `giao_tiep.nhan_su_xn`, tài khoản `xn_dong_bo`). Thiết kế: `docs/DANG_NHAP_NHAN_VIEN.md`.
+- Vai = vai QLHC cấp (Tổ trưởng, Tư vấn → Chăm sóc KH, Lấy mẫu, Kế toán đối chiếu) + vai cấp trong app (Nhận mẫu, Bác sĩ, Quản trị). Không có vai nào thì báo chưa được cấp vai.
+- Màn Quản trị → Nhân sự và vai trong app: tìm người theo tên (gõ không dấu) hoặc SĐT, cấp/bỏ Nhận mẫu, Bác sĩ, Quản trị, xem lịch sử ai cấp, ai bỏ, lúc nào.
+- Mỗi lần mở app, nhân viên lấy từ QLHC được kiểm lại: bị thu vai hoặc đã nghỉ thì đăng xuất ngay, báo lý do. App nhớ lần trước là nhân viên.
+- Bác sĩ gọi lại tư vấn, theo thiết kế 04/12 và điểm chốt 19/12: chỉ nhờ khi đã có kết quả; khách chọn bác sĩ hoặc "bác sĩ nào cũng được", chọn gọi điện, nhắn tin hay video, viết câu hỏi; bác sĩ thấy ca của mình và ca chung (Nhận ca), mở hồ sơ khách của ca, bấm Gọi bằng điện thoại của máy, ghi kết quả. Chỉ trong giờ hành chính (T2 đến T6, thứ 7 và chủ nhật có công tắc, mặc định tắt). Gọi 3 lần không được thì đóng ca, báo khách giờ các lần gọi. Ca chờ quá 120 phút trong giờ báo tổ trưởng. Khách đánh giá trong 24 giờ, quá hạn ghi không tương tác. Gọi thêm bác sĩ khác: khách chuyển khoản, Kế toán xác nhận xong mới chuyển cho bác sĩ. Chia 6% đúng bảng trong `docs/TU_VAN_GOI_LAI.md`.
+- Đọc thêm 2 cột nghề nghiệp của QLHC 2.11.0 (chịu được khi view chưa có). Màn cấp vai: nghề hiện cạnh tên; Cấp vai Bác sĩ mặc định lọc người có nghề bác sĩ, có nút bỏ lọc.
+- Ô ngày sinh (đăng nhập khách, khai hồ sơ): bàn phím số trên điện thoại không có dấu "/", nên khách gõ liền 8 số (15031985), app tự chèn dấu khi gõ; vẫn nhận gõ có dấu / - . Gợi ý ngay dưới ô; báo lỗi cụ thể (tháng 13, 31/02, năm sinh sau hôm nay).
+- Sửa 21/12 (`0.5.0_sua_quan_tri_dau.sql`): cấp quản trị XN đầu tiên bỏ qua tài khoản thử (trên máy chủ 19/12, "Quản trị thử" làm anh Linh không được cấp). Đã nối QLHC thì đóng vai cấp trong app của tài khoản thử, không nạp lại dữ liệu thử nhân viên.
+- Vẫn chạy trên dữ liệu giả: "QLHC giả" là 10 tài khoản thử (SĐT 0911000001–0911000010, mật khẩu XnThu@2026). Nối QLHC thật bằng `may-chu/xn/noi-qlhc.sh`, sau khi QLHC làm xong `may-chu/xn/viec-qlhc-truoc-dang-nhap-xn.md`.
+
+**CSDL**: `0.5.0_dang_nhap_nhan_vien.sql` (nhan_vien.nguon_id, nguon_dang_lam; dm_quyen_nguon, vai_noi_bo, nguon_nhan_su_thu, nhan_vien_dong_bo_log; hàm nhan_vien_dong_bo, vai_noi_bo_luu, vai_noi_bo_ds, vai_noi_bo_cap_quan_tri_dau; cấu hình nguon_nhan_su, nv_xac_thuc_url, nv_xac_thuc_key), `0.5.0_du_lieu_thu_nhan_vien.sql` (dữ liệu giả), `0.5.0_tu_van_goi_lai.sql` (tu_van thêm trạng thái, hình thức, câu hỏi và các mốc giờ; thanh_toan.tu_van_id; tu_van_lan_goi, xem_ho_so_log, thong_bao.tu_van_id; hàm giờ hành chính, các hàm tư vấn, tu_van_dinh_ky hẹn giờ pg_cron; viết lại thanh_toan_xac_nhan, thanh_toan_ds, lich_dat_mo, bao_cao_tinh; cấu hình tu_van_cho_toi_da_phut, tu_van_so_lan_goi, gio_lam_sang, gio_lam_chieu, lam_thu_7, lam_chu_nhat). Edge function mới: `dang-nhap-nhan-vien`, `nhan-vien-kiem-lai`, `nhan-su-ds`.
+**Kiểm thử**: `tools/kiemtra.sh`: kiểm lớp 85/0, nghiệp vụ 125/0. Trên Postgres giả lập: `tests/sql/dang_nhap_nhan_vien.sql` (15 nhóm), `tests/sql/tu_van_goi_lai.sql` (10 nhóm), `tests/sql/luong_lich_dat.sql` đều KIEM_XONG; mục HOÀN TÁC của tệp đăng nhập chạy được, của tệp tư vấn chưa chạy thử. Hàm máy chủ kiểm kiểu bằng deno; đọc view thử qua tài khoản chỉ đọc đạt. Chưa chạy trên máy chủ VNETWORK, chưa xem trên trình duyệt thật.
+**Quay lại**: tắt 3 edge function mới, chạy mục HOÀN TÁC của ba tệp SQL 0.5.0 (tu_van_goi_lai, dữ liệu thử, rồi dang_nhap), giao diện về commit 0.4.1.
+
 ## 0.4.1 (18/12/2026)
 
 **Thay đổi**

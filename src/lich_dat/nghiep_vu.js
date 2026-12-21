@@ -2,7 +2,7 @@
 // Máy chủ vẫn tự kiểm lại mọi bước; ở đây chỉ để vẽ đúng nút.
 import * as DL from './du_lieu.js';
 import { toi } from '../chung/phien.js';
-import { THU_TU_BUOC } from '../chung/nhan.js';
+import { THU_TU_BUOC, HINH_THUC_TU_VAN, TRANG_THAI_TU_VAN } from '../chung/nhan.js';
 
 // Danh sách việc theo vai trò. Người nhiều vai thấy nhiều danh sách.
 const LOAI = [
@@ -18,7 +18,6 @@ export const moChiTiet = id => DL.mo(id);
 
 const co = (t, ...v) => (t.vai_tro || []).some(x => v.includes(x));
 const HUY_DUOC = ['cho_goi', 'da_xac_nhan', 'da_phan_viec', 'da_nhan_viec', 'da_chot_dv'];
-const SAU_LAY_MAU = ['da_lay_mau', 'da_giao_mau', 'da_nhan_mau'];
 export const coDvChot = ct => ct.dich_vu.some(d => d.giai_doan === 'chot');
 
 // Các bước người này bấm được trên lịch này, theo thứ tự hiện nút.
@@ -35,8 +34,9 @@ export function buocDuocLam(ct, t = toi()) {
   if (tt === 'da_thu_tien' && ct.la_viec_toi) b.push('lay_mau');
   if (tt === 'da_lay_mau' && ct.la_viec_toi) b.push('giao_mau');
   if (tt === 'da_giao_mau' && co(t, 'nhan_mau')) b.push('nhan_mau');
-  if (ct.la_cua_toi && SAU_LAY_MAU.includes(tt) && !ct.tu_van.some(v => !v.goi_luc)) b.push('tu_van');
-  if (ct.la_cua_toi && ct.tu_van.some(v => v.goi_luc && !v.phan_hoi)) b.push('phan_hoi');
+  if (ct.la_cua_toi && ct.co_ket_qua && !ct.tu_van.some(tuVanDangMo)) b.push('tu_van');
+  if (ct.la_cua_toi && ct.tu_van.some(v => duocDanhGia(v))) b.push('phan_hoi');
+  if (ct.la_cua_toi && ct.tu_van.some(v => v.trang_thai === 'cho_thanh_toan')) b.push('huy_goi_them');
   if (HUY_DUOC.includes(tt) && (ct.la_cua_toi || co(t, 'cham_soc', 'to_truong'))) b.push('huy');
   return b;
 }
@@ -86,6 +86,30 @@ export function nhanMau(id, maBn) {
   return DL.nhanMau(id, m);
 }
 export const huy = (id, lyDo) => DL.huy(id, canLyDo(lyDo));
-// Lần đầu nhờ tư vấn: miễn phí. Lần sau: máy chủ trả { can_dong_y, tien_goi_them } để hỏi khách.
-export const nhoTuVan = (id, dongY = false) => DL.tuVanYeuCau(id, dongY);
+// ---- Tư vấn (thiết kế 04/12, chốt 19/12) ----
+// Chỉ nhờ khi đã có kết quả. Lần đầu miễn phí. Gọi thêm: máy chủ trả { can_dong_y, tien_goi_them } để hỏi khách;
+// đồng ý thì chờ khách chuyển khoản, Kế toán xác nhận xong mới chuyển cho bác sĩ.
+// bacSi: id bác sĩ khách chọn; trống (BAC_SI_NAO_CUNG_DUOC) = bác sĩ nào cũng được. Bác sĩ gọi lại cho khách.
+export const BAC_SI_NAO_CUNG_DUOC = '';
+export const CAU_HOI_TOI_DA = 1000;
+export const tuVanDangMo = v => v.trang_thai === 'cho_thanh_toan' || v.trang_thai === 'cho_goi';
+// Khách đánh giá được: bác sĩ đã tư vấn, chưa đánh giá, còn trong hạn (24 giờ từ lúc bác sĩ gọi xong)
+export const duocDanhGia = (v, nay = new Date()) => v.trang_thai === 'da_tu_van' && !v.phan_hoi && (!v.han_phan_hoi || new Date(v.han_phan_hoi) > nay);
+export function kiemNhoTuVan(f) {
+  if (!HINH_THUC_TU_VAN[f.hinh_thuc]) throw new Error('Chọn cách bác sĩ liên hệ');
+  const cauHoi = String(f.cau_hoi || '').trim();
+  if (cauHoi.length > CAU_HOI_TOI_DA) throw new Error('Câu hỏi tối đa ' + CAU_HOI_TOI_DA + ' ký tự');
+  return { bacSi: f.bs || null, hinhThuc: f.hinh_thuc, cauHoi: cauHoi || null };
+}
+export function nhoTuVan(id, f, dongY = false) { const g = kiemNhoTuVan(f); return DL.tuVanYeuCau(id, dongY, g.bacSi, g.hinhThuc, g.cauHoi); }
+export const dsBacSi = () => DL.dsBacSi();
+export const gioHanhChinh = () => DL.gioHanhChinh();
+export const huyGoiThem = ct => DL.tuVanHuy(ct.tu_van.find(v => v.trang_thai === 'cho_thanh_toan').id);
+// Trạng thái một lần nhờ tư vấn, để khách và nhân viên đọc
+export const trangThaiTuVan = v => TRANG_THAI_TU_VAN[v.trang_thai] || v.trang_thai;
+// Tổ trưởng chuyển ca đang chờ cho bác sĩ khác (trống = trả về ca chung)
+export const chuyenTuVanDuoc = (v, t = toi()) => v.trang_thai === 'cho_goi' && co(t, 'to_truong', 'quan_tri');
+export const chuyenTuVan = (tuVanId, bacSi) => DL.chuyenTuVan(tuVanId, bacSi || null);
+// Khoản gọi thêm bác sĩ đang chờ khách chuyển khoản
+export const khoanGoiThemCho = ct => ct.thanh_toan.find(t => t.la_goi_them_bac_si && t.trang_thai === 'cho_xac_nhan');
 export const phanHoi = (tuVanId, kq) => DL.tuVanPhanHoi(tuVanId, kq);

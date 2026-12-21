@@ -1,4 +1,5 @@
 // Tiện ích giao diện dùng chung (tìm phần tử, thoát HTML, thông báo nhỏ, hộp thoại trượt). Chỉ giao_dien.js import tệp này.
+import { dinhDangKhiGo, GOI_Y_NGAY_SINH } from './ngay.js';
 export const $ = (s, goc = document) => goc.querySelector(s);
 export const $$ = (s, goc = document) => [...goc.querySelectorAll(s)];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -6,6 +7,14 @@ export const khung = () => document.querySelector('#nd');
 export const baoLoi = e => `<div class="uk-alert loi" role="alert">${esc((e && e.message) || e)}</div>`;
 export const dangTai = () => '<div class="ds"><div class="uk-skel"></div><div class="uk-skel"></div><div class="uk-skel"></div></div>';
 export const trong = (tieu, chu = '') => `<div class="uk-empty"><b>${esc(tieu)}</b>${esc(chu)}</div>`;
+// Ô ngày sinh: gõ số là tự chèn "/" (xem dinhDangKhiGo). Gọi sau khi ô đã có trên trang.
+export function ganONgay(o) {
+  if (!o) return;
+  o.addEventListener('input', () => { const v = dinhDangKhiGo(o.value); if (v !== o.value) { o.value = v; o.setSelectionRange(v.length, v.length); } });
+}
+// Ô ngày sinh dùng chung: bàn phím số, chỗ gợi ý cách gõ
+export const oNgaySinh = (ten, giaTri = '') => `<label>Ngày sinh<input name="${ten}" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="15/03/1985" value="${esc(giaTri)}" required>
+  <small class="goi-y">${esc(GOI_Y_NGAY_SINH)}</small></label>`;
 let _hen = null;
 export function toast(m) {
   const t = document.querySelector('#toast'); if (!t) return;

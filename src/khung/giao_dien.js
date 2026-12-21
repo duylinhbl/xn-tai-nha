@@ -1,7 +1,7 @@
 // Lớp giao diện của khung app: màn đăng nhập, đầu trang, thanh thẻ dưới đáy, điều hướng, thông báo.
 // Đây là tệp vào của bản đóng gói app.js; chỉ tệp này được import giao diện các màn khác.
 import * as NV from './nghiep_vu.js';
-import { $, $$, esc, toast, khung, baoLoi, dangTai, trong, choNut } from '../chung/khung.js';
+import { $, $$, esc, toast, khung, baoLoi, dangTai, trong, choNut, oNgaySinh, ganONgay } from '../chung/khung.js';
 import { hinh } from '../chung/hinh.js';
 import { gioVN } from '../chung/ngay.js';
 import * as KHACH from '../khach/giao_dien.js';
@@ -29,6 +29,7 @@ window.XNAPP = {
   quayLai() { history.back(); },
   moThe: ma => moThe(ma),
   moLich: id => window.XNAPP.moMan(() => LICH.veChiTiet(id)),
+  moHoSoTuVan: id => window.XNAPP.moMan(() => TU_VAN.veHoSo(id)),
   datDem: n => { _dem = n; veNav(); },
   async napLaiToi() { await NV.napToi(); veDau(); veNav(); },
   baoLoi: (trang, e) => NV.ghiLoi(trang, e)
@@ -63,21 +64,40 @@ function veMan() {
 }
 
 // ---- màn đăng nhập ----
-function veDangNhap(kieu = 'moi') {
+// kieu: 'moi' (khách đăng ký), 'lai' (khách đã đăng ký), 'nv' (nhân viên bệnh viện, tài khoản Quản lý hành chính)
+const KHOA_KIEU = 'xn_kieu_dang_nhap';   // nhớ lần trước là nhân viên hay khách, để mở đúng ô
+function veDangNhap(kieu = 'moi', thongDiep = '') {
+  const laNv = kieu === 'nv';
+  try { localStorage.setItem(KHOA_KIEU, laNv ? 'nv' : 'khach'); } catch (_) { /* trình duyệt chặn lưu thì thôi */ }
   $('#app').innerHTML = `<div class="dn">
     <div class="dn-dau"><img src="logo.png" alt="" width="64" height="64"><h1>Xét nghiệm tại nhà</h1><p>Bệnh viện Đa khoa Cao su Dầu Tiếng</p></div>
+    ${thongDiep ? `<div class="uk-alert loi" role="alert">${esc(thongDiep)}</div>` : ''}
     <div class="dn-the card">
-      <div class="uk-seg" role="tablist"><button class="${kieu === 'moi' ? 'uk-on' : ''}" data-k="moi">Đăng ký mới</button><button class="${kieu === 'lai' ? 'uk-on' : ''}" data-k="lai">Đã đăng ký</button></div>
+      ${laNv ? '<h2 class="dn-tieu">Đăng nhập nhân viên</h2>'
+        : `<div class="uk-seg" role="tablist"><button class="${kieu === 'moi' ? 'uk-on' : ''}" data-k="moi">Đăng ký mới</button><button class="${kieu === 'lai' ? 'uk-on' : ''}" data-k="lai">Đã đăng ký</button></div>`}
       <div id="dn-than"></div>
     </div>
+    <p class="dn-doi">${laNv ? '<button class="lk" data-k="moi">Khách hàng đặt lịch xét nghiệm</button>' : '<button class="lk" data-k="nv">Nhân viên bệnh viện đăng nhập</button>'}</p>
     ${NV.cheDoThu() ? `<div class="dn-thu card"><b>Bản thử: vào nhanh theo vai</b><p class="mut">Dữ liệu giả, chỉ để bấm thử. Khi dùng thật sẽ tắt phần này.</p>
       <div class="chips">${NV.VAI_THU.map(([v, c]) => `<button class="chip" data-v="${v}">${esc(c)}</button>`).join('')}</div></div>` : ''}
     <p class="dn-chan mut">Phiên bản ${esc(BAN)}</p></div><div id="toast" role="status"></div>`;
-  $$('.uk-seg button').forEach(b => b.onclick = () => veDangNhap(b.dataset.k));
+  $$('[data-k]').forEach(b => b.onclick = () => veDangNhap(b.dataset.k));
   $$('[data-v]').forEach(b => b.onclick = () => choNut(b, async () => {
     try { await NV.vaoThu(b.dataset.v); vaoApp(); } catch (e) { toast(e.message); }
   }));
-  if (kieu === 'moi') veBuocSdt(); else veDangNhapLai();
+  if (laNv) veDangNhapNhanVien(); else if (kieu === 'moi') veBuocSdt(); else veDangNhapLai();
+}
+function veDangNhapNhanVien() {
+  $('#dn-than').innerHTML = `<form id="f4"><label>Số điện thoại<input name="sdt" type="tel" inputmode="tel" autocomplete="username" placeholder="09xx xxx xxx" required></label>
+    <label>Mật khẩu<input name="mk" type="password" autocomplete="current-password" required></label>
+    <p class="mut">Dùng số điện thoại và mật khẩu của phần mềm Quản lý hành chính. Quên hoặc cần đổi mật khẩu: thực hiện trên phần mềm Quản lý hành chính.</p>
+    <div id="loi"></div><button class="full">Đăng nhập</button></form>`;
+  $('#f4').onsubmit = ev => { ev.preventDefault();
+    const sdt = ev.target.sdt.value, mk = ev.target.mk.value;
+    choNut($('#f4 button'), async () => {
+      try { await NV.dangNhapNhanVien(sdt, mk); vaoApp(true); }
+      catch (e) { if ($('#f4')) { $('#f4').mk.value = ''; $('#loi').innerHTML = baoLoi(e); } }
+    }); };
 }
 function veBuocSdt() {
   $('#dn-than').innerHTML = `<form id="f1"><label>Số điện thoại<input name="sdt" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xx xxx xxx" required></label>
@@ -100,8 +120,9 @@ function veBuocMa({ sdt, kenh, maThu }) {
 }
 function veDangNhapLai() {
   $('#dn-than').innerHTML = `<form id="f3"><label>Số điện thoại hoặc mã lịch<input name="dd" autocomplete="username" placeholder="0900000001 hoặc XN2612-00001" required></label>
-    <label>Ngày sinh<input name="ns" inputmode="numeric" placeholder="ngày/tháng/năm, ví dụ 15/03/1985" required></label>
+    ${oNgaySinh('ns')}
     <div id="loi"></div><button class="full">Đăng nhập</button></form>`;
+  ganONgay($('#f3 [name=ns]'));
   $('#f3').onsubmit = ev => { ev.preventDefault();
     choNut($('#f3 button'), async () => {
       try { await NV.dangNhapLai(ev.target.dd.value, ev.target.ns.value); vaoApp(); } catch (e) { $('#loi').innerHTML = baoLoi(e); }
@@ -115,25 +136,35 @@ async function veThongBao() {
   if (l !== _luot) return;
   window.XNAPP.datDem(chuaDoc);
   khung().innerHTML = `<div class="muc"><b>Thông báo</b><span>${chuaDoc ? chuaDoc + ' chưa đọc' : ''}</span></div>`
-    + (ds.length ? '<div class="ds">' + ds.map(t => `<div class="vr ${t.da_doc ? 'da_dong' : 'moi'}" data-tb="${t.id}" data-l="${t.lich_dat_id || ''}">
+    + (ds.length ? '<div class="ds">' + ds.map(t => `<div class="vr ${t.da_doc ? 'da_dong' : 'moi'}" data-tb="${t.id}" data-l="${t.lich_dat_id || ''}" data-tv="${t.tu_van_id || ''}">
       <i></i><div class="n"><h3>${esc(t.tieu_de)}</h3><span class="mut">${esc(t.noi_dung)}</span></div><div class="p"><span>${gioVN(t.tao_luc)}</span></div></div>`).join('') + '</div>'
       : trong('Chưa có thông báo'));
   $$('[data-tb]').forEach(r => r.onclick = async () => {
     if (r.classList.contains('moi')) { try { await NV.daDoc(r.dataset.tb); window.XNAPP.datDem(Math.max(0, _dem - 1)); } catch (_) { /* lần sau đọc lại */ } }
-    if (r.dataset.l) window.XNAPP.moLich(r.dataset.l); else r.className = 'vr da_dong';
+    if (r.dataset.tv) window.XNAPP.moHoSoTuVan(r.dataset.tv);
+    else if (r.dataset.l) window.XNAPP.moLich(r.dataset.l); else r.className = 'vr da_dong';
   });
 }
 
 // ---- vào app sau đăng nhập ----
-function vaoApp() {
+// vuaKiemVai: vừa đăng nhập nhân viên, máy chủ đã đối chiếu vai, không kiểm lại lần nữa.
+function vaoApp(vuaKiemVai = false) {
   dungKhung(); veDau();
   const dauTrang = document.createElement('div'); dauTrang.id = 'toast'; dauTrang.setAttribute('role', 'status');
   if (!$('#toast')) document.body.append(dauTrang);
   _the = NV.theDau(); veNav(); veMan();
   // Nút đăng xuất trên đầu trang
   $('.hdr-top').insertAdjacentHTML('beforeend', `<button class="thoat" id="thoat" aria-label="Đăng xuất">${hinh('thoat')}</button>`);
-  $('#thoat').onclick = async () => { if (!confirm('Đăng xuất khỏi app?')) return; await NV.thoat(); _the = null; veDangNhap('lai'); };
+  $('#thoat').onclick = async () => {
+    if (!confirm('Đăng xuất khỏi app?')) return;
+    const laNv = NV.laNhanVien(); await NV.thoat(); _the = null; veDangNhap(laNv ? 'nv' : 'lai');
+  };
   NV.moThongBao().then(r => window.XNAPP.datDem(r.chuaDoc)).catch(() => {});
+  // Nhân viên lấy từ Quản lý hành chính: kiểm lại vai mỗi lần mở app (chạy nền, không chặn màn hình).
+  if (!vuaKiemVai) NV.kiemLaiNhanVien().then(r => {
+    if (!r.conQuyen) { _the = null; veDangNhap('nv', r.thongDiep); }
+    else if (r.doiVai) { veDau(); _the = NV.theDau(); veNav(); veMan(); }
+  }).catch(() => {});
 }
 
 // ---- mở app ----
@@ -142,7 +173,8 @@ window.addEventListener('unhandledrejection', e => NV.ghiLoi('promise', e.reason
 document.addEventListener('DOMContentLoaded', async () => {
   try {
     const { daDangNhap } = await NV.khoiDong(window.XN_CAU_HINH);
-    if (daDangNhap) vaoApp(); else veDangNhap('moi');
+    let kieuCu = null; try { kieuCu = localStorage.getItem(KHOA_KIEU); } catch (_) { /* không đọc được thì mở ô khách */ }
+    if (daDangNhap) vaoApp(); else veDangNhap(kieuCu === 'nv' ? 'nv' : 'moi');
   } catch (e) { $('#app').innerHTML = baoLoi(e); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 });

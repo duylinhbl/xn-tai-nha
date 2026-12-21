@@ -6,6 +6,16 @@ export const ketNoi = cfg => {
   return _sb;
 };
 export const mayChu = () => _sb;
+
+// Kết nối tạm tới máy chủ giữ mật khẩu nhân viên (QLHC; chế độ thử là chính XN). Không lưu phiên lên máy, không tự làm mới:
+// chỉ dùng đúng một lần để lấy phiên đưa cho máy chủ XN đổi, rồi đăng xuất ngay.
+let _sbNguon = null;
+export const moMayChuNguon = cfg => {
+  _sbNguon = globalThis.supabase.createClient(cfg.URL, cfg.KEY,
+    { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'xn_phien_nguon' } });
+  return _sbNguon;
+};
+export const mayChuNguon = () => _sbNguon;
 // Lỗi máy chủ → ném ra một kiểu Error, để lớp trên xử lý giống nhau.
 export const lay = r => {
   if (r && r.error) { const e = new Error(r.error.message || String(r.error)); e.ma = r.error.code; throw e; }

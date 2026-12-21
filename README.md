@@ -11,6 +11,8 @@ Khách đặt lịch lấy mẫu xét nghiệm tại nhà; nhân viên bệnh vi
 - `docs/QUY_UOC.md` — ba lớp, đặt tên, phiên bản.
 - `docs/CSDL.md`, `docs/so-do-csdl.html` — bảng, trạng thái, sơ đồ.
 - `src/KIEN_TRUC.md` — mã nguồn giao diện.
+- `docs/DANG_NHAP_NHAN_VIEN.md` — nhân viên đăng nhập bằng tài khoản Quản lý hành chính, vai cấp trong app.
+- `docs/TU_VAN_GOI_LAI.md` — khách chọn bác sĩ, bác sĩ gọi lại.
 - `docs/NHAT_KY.md` — các bản đã ra.
 
 ## Chạy thử trên máy
@@ -24,6 +26,8 @@ python3 -m http.server 8080
 rồi vào http://localhost:8080. `config.js` đã trỏ sẵn vào CSDL thử.
 
 Khi `che_do_thu = '1'` (bảng `cau_hinh_he_thong`) màn đăng nhập có nút vào thử theo vai trò, và OTP dùng kênh giả (mã luôn hiện trên màn hình). Khách thử có sẵn: SĐT 0900000001, ngày sinh 15/03/1985.
+
+Nhân viên thử (đăng nhập nhân viên, "QLHC giả" trên chính máy chủ XN): SĐT 0911000001–0911000010, mật khẩu XnThu@2026; ai vào được, ai bị từ chối xem `docs/DANG_NHAP_NHAN_VIEN.md` mục 4.
 
 ## Sửa mã
 
@@ -48,6 +52,7 @@ Còn thiếu: access token của OA hết hạn sau một thời gian; bản nà
 
 - Nhập bảng giá thật từ HIS vào `dm_dich_vu` (đang là giá giả mã `GIA-*`).
 - Số tài khoản bệnh viện cho mã QR chuyển khoản (đang là khung chờ).
-- Đặt `che_do_thu = '0'`, xoá dữ liệu thử của `0.2.2_du_lieu_thu.sql`.
+- Đặt `che_do_thu = '0'`, xoá dữ liệu thử của `0.2.2_du_lieu_thu.sql` và `0.5.0_du_lieu_thu_nhan_vien.sql` (mục HOÀN TÁC trong tệp).
+- Nối đăng nhập nhân viên vào QLHC thật: `nguon_nhan_su = 'qlhc'` và các cấu hình ở `docs/DANG_NHAP_NHAN_VIEN.md` mục 4.
 - Máy chủ trong nước, tên miền của bệnh viện.
 - Kết quả xét nghiệm từ LIS: kênh "Đọc KQXN lên app" làm; app này chỉ hiện.

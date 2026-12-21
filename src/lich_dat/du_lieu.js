@@ -18,7 +18,12 @@ export const layMau = id => goiHam('lich_dat_lay_mau', { p_lich_dat_id: id });
 export const giaoMau = id => goiHam('lich_dat_giao_mau', { p_lich_dat_id: id });
 export const nhanMau = (id, maBn) => goiHam('lich_dat_nhan_mau', { p_lich_dat_id: id, p_ma_bn_his: maBn });
 export const huy = (id, lyDo) => goiHam('lich_dat_huy', { p_lich_dat_id: id, p_ly_do: lyDo });
-export const tuVanYeuCau = (id, dongYTraThem = false) => goiHam('tu_van_yeu_cau', { p_lich_dat_id: id, p_dong_y_tra_them: dongYTraThem });
+export const tuVanYeuCau = (id, dongYTraThem, bacSi, hinhThuc, cauHoi) =>
+  goiHam('tu_van_yeu_cau', { p_lich_dat_id: id, p_dong_y_tra_them: dongYTraThem, p_bac_si: bacSi, p_hinh_thuc: hinhThuc, p_cau_hoi: cauHoi });
+export const tuVanHuy = tuVanId => goiHam('tu_van_huy', { p_tu_van_id: tuVanId });
+export const gioHanhChinh = () => goiHam('gio_hanh_chinh');
+export const dsBacSi = () => goiHam('bac_si_ds');
+export const chuyenTuVan = (tuVanId, bacSi) => goiHam('tu_van_chuyen', { p_tu_van_id: tuVanId, p_bac_si: bacSi });
 export const tuVanPhanHoi = (tuVanId, phanHoi) => goiHam('tu_van_phan_hoi', { p_tu_van_id: tuVanId, p_phan_hoi: phanHoi });
 
 // Ảnh chữ ký khách → kho riêng 'chu_ky', thư mục = mã lịch (id). Trả đường dẫn để ghi vào lịch.

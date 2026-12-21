@@ -1,6 +1,6 @@
 // Lớp giao diện màn Khách: hồ sơ (lần đầu và sửa), đặt lịch (câu hỏi sức khỏe + dịch vụ muốn làm), lịch của tôi.
 import * as NV from './nghiep_vu.js';
-import { $, $$, esc, toast, khung, baoLoi, dangTai, trong, choNut } from '../chung/khung.js';
+import { $, $$, esc, toast, khung, baoLoi, dangTai, trong, choNut, oNgaySinh, ganONgay } from '../chung/khung.js';
 import { ngayVN, tien } from '../chung/ngay.js';
 import { NHOM_DV, GIOI_TINH, nhan } from '../chung/nhan.js';
 import { dongLich } from '../chung/the_lich.js';
@@ -32,13 +32,14 @@ export async function veHoSo() {
     ${laMoi ? '<p class="mut">Khai một lần, lần sau đặt lịch không phải nhập lại.</p>' : ''}
     <form id="fh" class="card form">
       <label>Họ và tên<input name="ho_ten" autocomplete="name" value="${esc(h.ho_ten || '')}" required></label>
-      <label>Ngày sinh<input name="ngay_sinh" inputmode="numeric" placeholder="ngày/tháng/năm" value="${esc(ngayVN(h.ngay_sinh))}" required></label>
+      ${oNgaySinh('ngay_sinh', ngayVN(h.ngay_sinh))}
       <fieldset><legend>Giới tính</legend>${Object.entries(GIOI_TINH).map(([v, c]) => `<label class="chon"><input type="radio" name="gioi_tinh" value="${v}" ${h.gioi_tinh === v ? 'checked' : ''}>${c}</label>`).join('')}</fieldset>
       <label>Số CCCD<input name="so_cccd" inputmode="numeric" maxlength="12" value="${esc(h.so_cccd || '')}" required></label>
       <label>Địa chỉ<textarea name="dia_chi" rows="2" autocomplete="street-address" required>${esc(h.dia_chi || '')}</textarea></label>
       <details class="dieu-khoan"${laMoi ? ' open' : ''}><summary>Điều khoản xử lý dữ liệu (bản ${esc(dm.dieu_khoan.phien_ban)})</summary><p>${esc(dm.dieu_khoan.noi_dung)}</p></details>
       <label class="chon"><input type="checkbox" name="dong_y" value="1" ${laMoi ? '' : 'checked'}>Tôi đã đọc và đồng ý</label>
       <div id="loi"></div><button class="full">${laMoi ? 'Lưu và tiếp tục' : 'Lưu hồ sơ'}</button></form>`;
+  ganONgay($('#fh [name=ngay_sinh]'));
   $('#fh').onsubmit = ev => {
     ev.preventDefault();
     const f = docForm(ev.target);

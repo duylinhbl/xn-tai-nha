@@ -1,7 +1,7 @@
 // Lớp nghiệp vụ màn Khách: kiểm hồ sơ, kiểm phiếu đặt lịch, nhóm dịch vụ, tạm tính. Không đụng màn hình.
 import * as DL from './du_lieu.js';
 import { toi } from '../chung/phien.js';
-import { homNay, congNgay, docNgayVN, tuoi } from '../chung/ngay.js';
+import { homNay, congNgay, docNgayVN, loiNgaySinh } from '../chung/ngay.js';
 
 let _danhMuc = null;
 export async function danhMuc() { if (!_danhMuc) _danhMuc = await DL.moDanhMuc(); return _danhMuc; }
@@ -11,10 +11,9 @@ export const hoSo = () => toi().khach_hang;
 export function kiemHoSo(f, dieuKhoanId) {
   const ho_ten = String(f.ho_ten || '').trim().replace(/\s+/g, ' ');
   if (ho_ten.length < 2) throw new Error('Nhập họ và tên');
+  const loiNs = loiNgaySinh(f.ngay_sinh);
+  if (loiNs) throw new Error(loiNs);
   const ngay_sinh = docNgayVN(f.ngay_sinh);
-  if (!ngay_sinh) throw new Error('Ngày sinh ghi dạng ngày/tháng/năm, ví dụ 15/03/1985');
-  const t = tuoi(ngay_sinh);
-  if (t < 0 || t > 120) throw new Error('Ngày sinh chưa đúng');
   if (!['nam', 'nu'].includes(f.gioi_tinh)) throw new Error('Chọn giới tính');
   const so_cccd = String(f.so_cccd || '').replace(/\s/g, '');
   if (!/^\d{12}$/.test(so_cccd)) throw new Error('Số CCCD gồm 12 chữ số');

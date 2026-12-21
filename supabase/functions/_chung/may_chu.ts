@@ -67,9 +67,18 @@ export async function layHoacTaoTaiKhoanKhach(quanTri: SupabaseClient, sdt: stri
   return email;
 }
 
-// Đọc cấu hình hệ thống (bảng cau_hinh_he_thong): che_do_thu, otp_kenh.
-export async function docCauHinh(quanTri: SupabaseClient): Promise<{ cheDoThu: boolean; otpKenh: string }> {
-  const { data } = await quanTri.from("cau_hinh_he_thong").select("khoa, gia_tri");
+export type CauHinh = { cheDoThu: boolean; otpKenh: string; nguonNhanSu: string; nvXacThucUrl: string; nvXacThucKey: string };
+
+// Đọc cấu hình hệ thống (bảng cau_hinh_he_thong): che_do_thu, otp_kenh, nguon_nhan_su, nv_xac_thuc_url, nv_xac_thuc_key.
+export async function docCauHinh(quanTri: SupabaseClient): Promise<CauHinh> {
+  const { data, error } = await quanTri.from("cau_hinh_he_thong").select("khoa, gia_tri");
+  if (error) throw error;
   const bang = Object.fromEntries((data ?? []).map((d) => [d.khoa, d.gia_tri]));
-  return { cheDoThu: bang.che_do_thu === "1", otpKenh: bang.otp_kenh ?? "gia" };
+  return {
+    cheDoThu: bang.che_do_thu === "1",
+    otpKenh: bang.otp_kenh ?? "gia",
+    nguonNhanSu: bang.nguon_nhan_su ?? "thu",
+    nvXacThucUrl: bang.nv_xac_thuc_url ?? "",
+    nvXacThucKey: bang.nv_xac_thuc_key ?? "",
+  };
 }

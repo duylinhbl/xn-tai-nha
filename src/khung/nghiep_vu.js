@@ -1,7 +1,7 @@
-// Lớp nghiệp vụ của khung app: khởi động, đăng nhập (OTP, đăng nhập lại, đăng nhập thử), chọn thẻ theo vai trò.
+// Lớp nghiệp vụ của khung app: khởi động, đăng nhập (khách: OTP, đăng nhập lại; nhân viên: tài khoản QLHC; đăng nhập thử), chọn thẻ theo vai trò.
 import * as DL from './du_lieu.js';
 import { datToi, toi } from '../chung/phien.js';
-import { docNgayVN } from '../chung/ngay.js';
+import { docNgayVN, loiNgaySinh } from '../chung/ngay.js';
 import { VAI_XEM_BAO_CAO } from '../chung/nhan.js';
 
 // Số điện thoại VN → dạng 0xxxxxxxxx (giống hàm chuanHoaSdt của máy chủ); sai → null
@@ -11,11 +11,12 @@ export function chuanSdt(s) {
   return /^0[35789]\d{8}$/.test(d) ? d : null;
 }
 
-let _cauHinh = {};
+let _cauHinh = {}, _cfg = {};
 export const cheDoThu = () => _cauHinh.che_do_thu === '1';
 
 // Mở app: kết nối, đọc cấu hình, nếu còn phiên thì nạp hồ sơ. Trả { daDangNhap }.
 export async function khoiDong(cfg) {
+  _cfg = cfg;
   DL.moKetNoi(cfg);
   try { _cauHinh = await DL.docCauHinh(); } catch (_) { _cauHinh = {}; }
   const p = await DL.layPhien();
@@ -42,8 +43,9 @@ export async function xacNhanMa(sdt, ma) {
 export async function dangNhapLai(dinhDanh, ngaySinhVN) {
   const d = String(dinhDanh || '').trim();
   if (!d) throw new Error('Nhập số điện thoại hoặc mã lịch');
+  const loi = loiNgaySinh(ngaySinhVN);
+  if (loi) throw new Error(loi);
   const ns = docNgayVN(ngaySinhVN);
-  if (!ns) throw new Error('Ngày sinh ghi dạng ngày/tháng/năm, ví dụ 15/03/1985');
   const r = await DL.dangNhapKhach(chuanSdt(d) || d.toUpperCase(), ns);
   await DL.datPhien(r.phien);
   return napToi();
@@ -58,6 +60,49 @@ export async function vaoThu(vai) {
   await DL.datPhien(r.phien);
   return napToi();
 }
+// ---- nhân viên: đăng nhập bằng tài khoản phần mềm Quản lý hành chính (QLHC) ----
+// Mật khẩu chỉ gửi tới máy chủ QLHC; máy chủ XN nhận phiên QLHC, hỏi lại QLHC rồi cấp phiên XN (docs/DANG_NHAP_NHAN_VIEN.md).
+// SĐT → email giống hệt app QLHC (emailTu: bỏ ký tự không phải số + '@bv.local'); thêm đổi +84/84 → 0 để gõ kiểu nào cũng ra một tài khoản.
+export function emailNhanVien(sdtNhap) {
+  let so = String(sdtNhap || '').replace(/\D/g, '');
+  if (so.startsWith('84') && so.length === 11) so = '0' + so.slice(2);
+  if (!/^0\d{9}$/.test(so)) throw new Error('Số điện thoại gồm 10 chữ số, ví dụ 0912345678');
+  return so + '@bv.local';
+}
+// Máy chủ giữ mật khẩu nhân viên: cấu hình nv_xac_thuc_url/key trên máy chủ XN; để trống (chế độ thử) là chính máy chủ XN.
+export const mayChuXacThucNhanVien = () => ({ URL: _cauHinh.nv_xac_thuc_url || _cfg.URL, KEY: _cauHinh.nv_xac_thuc_key || _cfg.KEY });
+const laSaiMatKhau = e => e && (e.ma === 'invalid_credentials' || /invalid login credentials/i.test(e.message || ''));
+export async function dangNhapNhanVien(sdtNhap, matKhau) {
+  const email = emailNhanVien(sdtNhap);
+  if (!matKhau) throw new Error('Chưa nhập mật khẩu');
+  let maTruyCap;
+  try { maTruyCap = await DL.dangNhapNguonNhanVien(mayChuXacThucNhanVien(), email, matKhau); }
+  catch (e) {
+    if (laSaiMatKhau(e)) throw new Error('Số điện thoại hoặc mật khẩu không đúng');
+    if (e && e.ma === 'over_request_rate_limit') throw new Error('Đăng nhập sai nhiều lần. Đề nghị thử lại sau ít phút');
+    throw new Error('Không kết nối được máy chủ Quản lý hành chính. Đề nghị thử lại sau');
+  }
+  try {
+    const r = await DL.doiPhienNhanVien(maTruyCap);
+    await DL.datPhien(r.phien);
+  } finally {
+    try { await DL.dangXuatNguonNhanVien(); } catch (_) { /* phiên QLHC tự hết hạn sau 1 giờ, không làm hỏng đăng nhập XN */ }
+  }
+  const t = await napToi();
+  if (!t.nhan_vien) { await thoat(); throw new Error('Tài khoản chưa được phân công làm xét nghiệm tại nhà'); }
+  return t;
+}
+// Mỗi lần mở app: nhân viên lấy từ QLHC được kiểm lại vai. QLHC đã thu vai thì đăng xuất ngay. Lỗi mạng thì để lần sau.
+export async function kiemLaiNhanVien() {
+  if (!toi().nhan_vien) return { conQuyen: true };
+  let r;
+  try { r = await DL.kiemLaiNhanVien(); } catch (_) { return { conQuyen: true }; }
+  if (r.con_quyen === false) { await thoat(); return { conQuyen: false, thongDiep: r.thong_diep || 'Tài khoản không còn quyền xét nghiệm tại nhà' }; }
+  const vaiMoi = (r.vai || []).slice().sort().join(), vaiCu = (toi().vai_tro || []).slice().sort().join();
+  if (!r.bo_qua && vaiMoi !== vaiCu) { await napToi(); return { conQuyen: true, doiVai: true }; }
+  return { conQuyen: true };
+}
+export const laNhanVien = () => !!toi().nhan_vien;
 export async function thoat() { await DL.dangXuat(); datToi(null); }
 
 // ---- thẻ dưới đáy theo vai trò ----

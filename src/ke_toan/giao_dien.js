@@ -6,7 +6,7 @@ import { HINH_THUC, TRANG_THAI_TIEN, nhan } from '../chung/nhan.js';
 import { app as A } from '../chung/ung_dung.js';
 
 const dong = (t, nut) => `<div class="vr ${t.trang_thai === 'cho_xac_nhan' ? 'cho_xac_nhan' : 'da_dong'}"><i></i>
-  <div class="n"><h3>${esc(t.ma_lich)} · ${nhan(HINH_THUC, t.hinh_thuc)}</h3><span class="mut">${esc(t.nguoi_thu || '')} thu lúc ${gioVN(t.thu_luc)} · ${nhan(TRANG_THAI_TIEN, t.trang_thai)}</span></div>
+  <div class="n"><h3>${esc(t.ma_lich)} · ${nhan(HINH_THUC, t.hinh_thuc)}${t.la_goi_them_bac_si ? ' · gọi thêm bác sĩ' : ''}</h3><span class="mut">${t.la_goi_them_bac_si ? 'Khách chuyển khoản, xác nhận xong app chuyển cho bác sĩ' : esc(t.nguoi_thu || '') + ' thu'} lúc ${gioVN(t.thu_luc)} · ${nhan(TRANG_THAI_TIEN, t.trang_thai)}</span></div>
   <div class="p"><b>${tien(t.so_tien)}</b>${nut ? `<button class="nho" data-xn="${t.id}" data-ma="${esc(t.ma_lich)}" data-tien="${t.so_tien}">Xác nhận</button>` : ''}</div></div>`;
 export async function veThuTien() {
   const l = A().luot(); khung().innerHTML = dangTai();

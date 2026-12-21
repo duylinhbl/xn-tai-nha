@@ -91,6 +91,10 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_nm)::text, true);
   perform lich_dat_nhan_mau(v_id, ' bn001 ');
   if (select ma_bn_his from lich_dat where id = v_id) <> 'BN001' then raise exception 'Mã BN chưa chuẩn hoá'; end if;
+  -- (0.5.0) chỉ nhờ tư vấn khi có kết quả; giờ hành chính mở cả ngày để bài kiểm không phụ thuộc giờ chạy
+  insert into phieu_ket_qua (ma_bn_his, lich_dat_id, ngay_ket_qua, file_path, da_ky) values ('BN001', v_id, current_date, 'thu/BN001.pdf', true);
+  update cau_hinh_he_thong set gia_tri = case khoa when 'gio_lam_sang' then '00:00-12:00' when 'gio_lam_chieu' then '12:00-23:59' else '1' end
+   where khoa in ('gio_lam_sang','gio_lam_chieu','lam_thu_7','lam_chu_nhat');
 
   -- 9. khách nhờ tư vấn; bác sĩ gọi; khách hài lòng; lần 2 phải đồng ý trả thêm
   perform set_config('request.jwt.claims', json_build_object('sub', v_kh)::text, true);
