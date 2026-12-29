@@ -18,7 +18,7 @@ Mới nhất ở trên. Số theo chính.phụ.vá (docs/QUY_UOC.md mục 7). Ch
 - Khách chưa khai hồ sơ (người khám tại viện chỉ xem kết quả): thẻ Kết quả và Hồ sơ. Khách có hồ sơ: thêm thẻ Kết quả.
 - Màn đăng nhập khách: "Đăng ký mới" đổi thành "Mã xác nhận", "Đã đăng ký" đổi thành "Ngày sinh".
 
-**CSDL**: `0.6.0_ket_qua_lis.sql` (bảng `nguoi_benh`, `nguoi_benh_sdt`, `phieu_ket_qua_ct`, `dm_xn_nhay_cam`, `otp_phien`, `xem_ket_qua_log`; `phieu_ket_qua` thêm `ma_phieu_lis`, `lay_mau_luc`, `duyet_luc`, `noi_chi_dinh`, `nguoi_duyet`, `cap_nhat_luc`, `file_path` cho trống; hàm `ket_qua_nguoi_ds`, `ket_qua_mo`, `ket_qua_nap` cho cầu nối). Dữ liệu giả `0.6.0_ket_qua_lis_du_lieu_thu.sql` (SĐT khách thử 0900000001, mã THU-). Bài kiểm `tests/sql/ket_qua_lis.sql`.
+**CSDL**: `0.6.0_ket_qua_lis.sql` (bảng `nguoi_benh`, `nguoi_benh_sdt`, `phieu_ket_qua_ct`, `dm_xn_nhay_cam`, `otp_phien`, `xem_ket_qua_log`; `phieu_ket_qua` thêm `ma_phieu_lis`, `lay_mau_luc`, `duyet_luc`, `noi_chi_dinh`, `nguoi_duyet`, `cap_nhat_luc`, `file_path` cho trống; hàm `ket_qua_nguoi_ds`, `ket_qua_mo`, `ket_qua_nap` cho cầu nối). Dữ liệu giả `0.6.0_thu_ket_qua_lis.sql` (SĐT khách thử 0900000001, mã THU-). Bài kiểm `tests/sql/ket_qua_lis.sql`.
 **Edge function**: `otp-xac-nhan`, `dang-nhap-thu`, `_chung/may_chu.ts` ghi phiên OTP vào `otp_phien`.
 **Thứ tự đưa lên**: SQL → edge function → giao diện. Quay lại: chạy mục HOÀN TÁC trong 2 tệp SQL, đưa lại edge function và giao diện 0.5.2.
 

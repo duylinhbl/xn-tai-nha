@@ -1,4 +1,5 @@
 -- 0.6.0 dữ liệu GIẢ để thử màn Kết quả khi chưa có cầu nối LIS. Mọi mã BN và số phiếu bắt đầu bằng THU-.
+-- Tên bắt đầu bằng "thu_" để luôn nạp SAU 0.6.0_ket_qua_lis.sql, sắp theo kiểu nào cũng vậy.
 -- SĐT 0900000001 = khách thử (Bản thử → Khách hàng). Một SĐT hai người: mẹ có 3 lần xét nghiệm, con có 1 lần.
 -- Phiếu THU-P04 có HIV (nhạy cảm, không hiện). Phiếu THU-P05 chỉ có HIV nên ẩn cả phiếu. Phiếu THU-P06 không SĐT, mã lạ: bỏ qua.
 select ket_qua_nap($j$[
