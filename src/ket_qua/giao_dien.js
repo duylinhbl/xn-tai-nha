@@ -1,4 +1,4 @@
-// Lớp giao diện màn Kết quả (khách): xác nhận SĐT, chọn người, phiếu gần nhất, lần trước, các lần (lọc theo ngày), so sánh 2 lần, tải PDF.
+// Lớp giao diện màn Kết quả (khách): chọn người, phiếu gần nhất, lần trước, các lần (lọc theo ngày), so sánh 2 lần, tải PDF.
 import * as NV from './nghiep_vu.js';
 import { $, $$, esc, toast, khung, baoLoi, dangTai, trong, choNut } from '../chung/khung.js';
 import { ngayVN } from '../chung/ngay.js';
@@ -14,42 +14,13 @@ export async function veKetQua() {
   const l = A().luot(); khung().innerHTML = dangTai();
   const ds = await NV.moDanhSach();
   if (!conMoi(l)) return;
-  if (ds.canOtp) return veXacNhan(ds.sdt);
+  if (!ds.sdt) { khung().innerHTML = `<div class="muc"><b>Kết quả xét nghiệm</b></div>${trong('Tài khoản không có số điện thoại')}`; return; }
   if (!ds.nguoi.length) { khung().innerHTML = `<div class="muc"><b>Kết quả xét nghiệm</b></div>${trong('Chưa có kết quả')}`; return; }
   if (ds.nguoi.length === 1) return veNguoi(ds.nguoi[0].ma_bn_his);
   khung().innerHTML = `<div class="muc"><b>Kết quả xét nghiệm</b><span>${esc(ds.sdt)}</span></div>
     <div class="ds">${ds.nguoi.map(n => `<div class="vr" data-n="${esc(n.ma_bn_his)}"><i></i>
       <div class="n"><h3>${esc(NV.nhanNguoi(n))}</h3><span class="mut">${n.so_phieu} lần · gần nhất ${ngayVN(n.ngay_gan_nhat)}</span></div><div class="p"></div></div>`).join('')}</div>`;
   $$('[data-n]').forEach(r => r.onclick = () => mo(() => veNguoi(r.dataset.n)));
-}
-
-// ---- xác nhận SĐT bằng mã (phiên đăng nhập bằng ngày sinh) ----
-function veXacNhan(sdt) {
-  if (!sdt) { khung().innerHTML = `<div class="muc"><b>Kết quả xét nghiệm</b></div>${trong('Tài khoản không có số điện thoại')}`; return; }
-  khung().innerHTML = `<div class="muc"><b>Kết quả xét nghiệm</b></div>
-    <form id="fx" class="card form"><h3>Xác nhận số điện thoại</h3><p>Số <b>${esc(sdt)}</b></p>
-      <div id="o-ma"></div><div id="loi"></div><button class="full" id="gui">Gửi mã</button></form>`;
-  let daGui = false;
-  $('#fx').onsubmit = ev => {
-    ev.preventDefault();
-    const ma = daGui ? $('#fx [name=ma]').value : '';
-    choNut($('#gui'), async () => {
-      try {
-        if (!daGui) {
-          const r = await NV.guiMa(sdt);
-          daGui = true;
-          $('#o-ma').innerHTML = `${r.maThu ? `<div class="uk-alert">Mã thử: <b>${esc(r.maThu)}</b></div>` : ''}
-            <label>Mã xác nhận${r.kenh === 'zalo' ? ' (Zalo)' : ''}<input name="ma" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 số" required></label>`;
-          $('#loi').innerHTML = '';
-          setTimeout(() => { $('#gui').textContent = 'Xác nhận'; const o = $('#fx [name=ma]'); if (o) o.focus(); }, 0);
-          return;
-        }
-        await NV.xacNhanMa(sdt, ma);
-        await A().napLaiToi();
-        veKetQua();
-      } catch (e) { $('#loi').innerHTML = baoLoi(e); }
-    });
-  };
 }
 
 // ---- một phiếu ----

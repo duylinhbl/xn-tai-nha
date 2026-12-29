@@ -368,15 +368,46 @@ console.log('Kết quả xét nghiệm (0.6.0)');
   kiem(!nd.thongTin.some(x => x[0] === 'Số phiếu'), 'PDF: ô trống không in');
   kiem(KQ.tenTepPdf({ ho_ten: 'Nguyễn Thị Thử' }, { ngay_ket_qua: '2026-12-26' }) === 'KQXN_Nguyen_Thi_Thu_20261226.pdf', 'tên tệp PDF không dấu');
   goi.length = 0;
-  datMayChu({ rpc: async (ten, ts) => { goi.push([ten, ts]); return { data: ten === 'ket_qua_nguoi_ds' ? { can_otp: false, so_dien_thoai: '0900000001', nguoi: [{ ma_bn_his: 'B1' }] } : { phieu_ds: [], phieu: [] }, error: null }; } });
+  datMayChu({ rpc: async (ten, ts) => { goi.push([ten, ts]); return { data: ten === 'ket_qua_nguoi_ds' ? { so_dien_thoai: '0900000001', nguoi: [{ ma_bn_his: 'B1' }] } : { phieu_ds: [], phieu: [] }, error: null }; } });
   const dsN = await KQ.moDanhSach();
-  kiem(!dsN.canOtp && dsN.nguoi.length === 1 && goi[0][0] === 'ket_qua_nguoi_ds', 'danh sách người: 1 lượt hỏi');
+  kiem(dsN.sdt === '0900000001' && dsN.nguoi.length === 1 && goi[0][0] === 'ket_qua_nguoi_ds', 'danh sách người: 1 lượt hỏi');
   await KQ.moNguoi('B1');
   kiem(goi[1][0] === 'ket_qua_mo' && JSON.stringify(goi[1][1]) === '{"p_ma_bn_his":"B1","p_phieu_ids":null}', 'mở người: ket_qua_mo, mặc định phiếu gần nhất');
   await KQ.moNguoi('B1', ['x', 'y']);
   kiem(JSON.stringify(goi[2][1].p_phieu_ids) === '["x","y"]', 'so sánh: gửi đúng 2 phiếu trong 1 lượt');
   kiem(/tối đa 2/.test(await nem(() => KQ.moNguoi('B1', ['a', 'b', 'c']))) && goi.length === 3, 'quá 2 phiếu bị chặn trước khi gửi');
-  kiem(/6 chữ số/.test(await nem(() => KQ.xacNhanMa('0900000001', '12a'))), 'mã xác nhận sai dạng bị chặn');
+}
+
+console.log('Đăng nhập khách: SĐT + OTP, máy quen (0.6.1)');
+{
+  const kho = {}; globalThis.localStorage = { getItem: k => kho[k] ?? null, setItem: (k, v) => { kho[k] = String(v); }, removeItem: k => { delete kho[k]; } };
+  const goiDv = []; let maySai = false;
+  datMayChu({
+    rpc: async () => ({ data: { id: 'K', vai_tro: [], khach_hang: null }, error: null }),
+    auth: { setSession: async () => ({ data: {}, error: null }) },
+    functions: { invoke: async (ten, { body }) => {
+      goiDv.push([ten, body]);
+      if (ten === 'otp-gui') return { data: { kenh: 'gia', ma_thu: '123456' }, error: null };
+      if (ten === 'otp-xac-nhan') return { data: { phien: { access_token: 'a' }, ma_may: 'M'.repeat(43) }, error: null };
+      if (ten === 'dang-nhap-khach') return maySai ? { data: null, error: { message: 'x', context: { json: async () => ({ loi: 'Máy chưa xác nhận' }) } } } : { data: { phien: { access_token: 'b' } }, error: null };
+      return { data: {}, error: null };
+    } }
+  });
+  kiem(/không hợp lệ/.test(await nem(() => KHUNG.tiepTuc('123'))) && goiDv.length === 0, 'SĐT sai bị chặn trước khi gửi');
+  let r = await KHUNG.tiepTuc('0912 000 111');
+  kiem(!r.daVao && r.sdt === '0912000111' && goiDv.map(x => x[0]).join() === 'otp-gui', 'máy lạ: gửi OTP, không thử máy quen');
+  kiem(/6 chữ số/.test(await nem(() => KHUNG.xacNhanMa('0912000111', '12a'))), 'mã sai dạng bị chặn');
+  await KHUNG.xacNhanMa('0912000111', '123456');
+  kiem(JSON.parse(kho.xn_may_quen)['0912000111'] === 'M'.repeat(43), 'nhập đúng OTP: máy giữ mã máy theo SĐT');
+  await KHUNG.thoat().catch(() => {});
+  goiDv.length = 0;
+  r = await KHUNG.tiepTuc('0912000111');
+  kiem(r.daVao && goiDv.map(x => x[0]).join() === 'dang-nhap-khach' && goiDv[0][1].ma_may === 'M'.repeat(43), 'đăng xuất rồi vào lại cùng máy: không OTP');
+  maySai = true; goiDv.length = 0;
+  r = await KHUNG.tiepTuc('0912000111');
+  kiem(!r.daVao && goiDv.map(x => x[0]).join() === 'dang-nhap-khach,otp-gui' && !JSON.parse(kho.xn_may_quen)['0912000111'], 'mã máy hết hạn: xoá mã, chuyển sang OTP');
+  kiem(typeof KHUNG.dangNhapLai === 'undefined', 'không còn đăng nhập bằng ngày sinh');
+  delete globalThis.localStorage;
 }
 
 ket('Kiểm nghiệp vụ');

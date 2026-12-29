@@ -57,24 +57,25 @@ export async function taoPhien(quanTri: SupabaseClient, email: string) {
   return { access_token: data.session.access_token, refresh_token: data.session.refresh_token };
 }
 
-// Ghi lại phiên vừa mở bằng OTP (0.6.0): chỉ phiên này mới xem được kết quả xét nghiệm của các mã BN gắn SĐT đó.
-// session_id lấy từ mã truy cập vừa cấp; làm mới phiên vẫn giữ session_id nên đăng xuất mới mất.
-// Ghi không được thì vẫn cho đăng nhập (màn Kết quả sẽ hỏi lại mã), chỉ ghi lỗi ra nhật ký máy chủ.
-export async function ghiPhienOtp(quanTri: SupabaseClient, phien: { access_token: string }, sdt: string): Promise<boolean> {
-  try {
-    await ghiPhienOtpThat(quanTri, phien, sdt);
-    return true;
-  } catch (e) {
-    console.error("ghiPhienOtp", e);
-    return false;
-  }
-}
-async function ghiPhienOtpThat(quanTri: SupabaseClient, phien: { access_token: string }, sdt: string) {
-  const phan = phien.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-  const noiDung = JSON.parse(atob(phan + "=".repeat((4 - phan.length % 4) % 4)));
-  if (!noiDung.session_id || !noiDung.sub) throw new Error("Mã truy cập không có session_id");
-  const { error } = await quanTri.from("otp_phien").insert({ session_id: noiDung.session_id, nguoi: noiDung.sub, so_dien_thoai: sdt });
+// Máy quen (0.6.1): nhập đúng OTP thì cấp một mã máy ngẫu nhiên, máy khách giữ, máy chủ chỉ giữ bản băm.
+// Đăng xuất rồi vào lại trên máy đó: gửi SĐT + mã máy, khỏi OTP. 180 ngày không dùng thì hết hạn.
+export const NGAY_MAY_QUEN = 180;
+export async function capMaMay(quanTri: SupabaseClient, sdt: string): Promise<string> {
+  const goc = crypto.getRandomValues(new Uint8Array(32));
+  const maMay = btoa(String.fromCharCode(...goc)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const { error } = await quanTri.from("may_tin_cay").insert({ so_dien_thoai: sdt, ma_bam: await bam("may:" + maMay) });
   if (error) throw error;
+  return maMay;
+}
+// Đúng mã máy của SĐT này và còn hạn thì ghi lần dùng, trả true.
+export async function kiemMaMay(quanTri: SupabaseClient, sdt: string, maMay: string): Promise<boolean> {
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(maMay)) return false;
+  const hanCu = new Date(Date.now() - NGAY_MAY_QUEN * 86_400_000).toISOString();
+  const { data } = await quanTri.from("may_tin_cay").select("id").eq("so_dien_thoai", sdt)
+    .eq("ma_bam", await bam("may:" + maMay)).gte("dung_luc", hanCu).maybeSingle();
+  if (!data) return false;
+  await quanTri.from("may_tin_cay").update({ dung_luc: new Date().toISOString() }).eq("id", data.id);
+  return true;
 }
 
 // Tìm tài khoản khách theo SĐT; chưa có thì tạo (chỉ sau khi OTP đúng).

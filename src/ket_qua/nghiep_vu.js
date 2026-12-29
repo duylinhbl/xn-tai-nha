@@ -4,25 +4,12 @@ import * as DL from './du_lieu.js';
 import { ngayVN, gioVN } from '../chung/ngay.js';
 
 // ---- danh sách người ----
-// Trả { canOtp, sdt, nguoi[] }. canOtp: phiên mở bằng SĐT + ngày sinh, phải xác nhận mã trước khi xem kết quả.
+// Trả { sdt, nguoi[] }. Mỗi người là một nhóm mã BN cùng CCCD (hoặc một mã BN), máy chủ đã gom.
 export async function moDanhSach() {
   const r = await DL.dsNguoi();
-  return { canOtp: !!r.can_otp, sdt: r.so_dien_thoai || null, nguoi: r.nguoi || [] };
+  return { sdt: r.so_dien_thoai || null, nguoi: r.nguoi || [] };
 }
 export const nhanNguoi = n => n.ho_ten + (n.nam_sinh ? ' · ' + n.nam_sinh : '');
-
-// ---- xác nhận lại SĐT bằng OTP (dùng lại cơ chế đăng ký) ----
-export async function guiMa(sdt) {
-  if (!sdt) throw new Error('Tài khoản chưa có số điện thoại');
-  const r = await DL.guiOtp(sdt);
-  return { kenh: r.kenh, maThu: r.ma_thu || null };
-}
-export async function xacNhanMa(sdt, ma) {
-  const so = String(ma || '').trim();
-  if (!/^\d{6}$/.test(so)) throw new Error('Mã gồm 6 chữ số');
-  const r = await DL.xacNhanOtp(sdt, so);
-  await DL.datPhien(r.phien);
-}
 
 // ---- mở kết quả một người ----
 // phieuIds trống: phiếu gần nhất. Trả { nguoi, phieuDs (mới trước), phieu[] (chi tiết phiếu đã chọn, mới trước) }.

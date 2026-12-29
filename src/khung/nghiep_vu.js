@@ -1,7 +1,6 @@
-// Lớp nghiệp vụ của khung app: khởi động, đăng nhập (khách: OTP, đăng nhập lại; nhân viên: tài khoản QLHC; đăng nhập thử), chọn thẻ theo vai trò.
+// Lớp nghiệp vụ của khung app: khởi động, đăng nhập (khách: SĐT + OTP, máy quen; nhân viên: tài khoản QLHC; đăng nhập thử), chọn thẻ theo vai trò.
 import * as DL from './du_lieu.js';
 import { datToi, toi } from '../chung/phien.js';
-import { docNgayVN, loiNgaySinh } from '../chung/ngay.js';
 import { VAI_XEM_BAO_CAO } from '../chung/nhan.js';
 
 // Số điện thoại VN → dạng 0xxxxxxxxx (giống hàm chuanHoaSdt của máy chủ); sai → null
@@ -26,28 +25,31 @@ export async function khoiDong(cfg) {
 }
 export async function napToi() { const t = await DL.moToi(); datToi(t); return t; }
 
-// ---- đăng ký bằng OTP ----
-export async function guiMa(sdtNhap) {
+// ---- khách: SĐT + OTP; máy quen vào lại không cần OTP (0.6.1) ----
+// Trả { daVao: true } khi máy quen; còn lại gửi OTP, trả { sdt, kenh, maThu }.
+export async function tiepTuc(sdtNhap) {
   const sdt = chuanSdt(sdtNhap);
   if (!sdt) throw new Error('Số điện thoại không hợp lệ');
+  const maMay = DL.docMaMay(sdt);
+  if (maMay) {
+    try {
+      const r = await DL.dangNhapMayQuen(sdt, maMay);
+      await DL.datPhien(r.phien);
+      await napToi();
+      return { daVao: true };
+    } catch (e) {
+      if (/quá 5 lần/.test(e.message || '')) throw e;
+      DL.xoaMaMay(sdt);   // mã hết hạn hoặc bị thu: chuyển sang OTP
+    }
+  }
   const r = await DL.guiOtp(sdt);
-  return { sdt, kenh: r.kenh, maThu: r.ma_thu || null };
+  return { daVao: false, sdt, kenh: r.kenh, maThu: r.ma_thu || null };
 }
 export async function xacNhanMa(sdt, ma) {
   if (!/^\d{6}$/.test(String(ma || '').trim())) throw new Error('Mã gồm 6 chữ số');
   const r = await DL.xacNhanOtp(sdt, String(ma).trim());
   await DL.datPhien(r.phien);
-  return napToi();
-}
-// ---- đăng nhập lại: SĐT hoặc mã lịch + ngày sinh ----
-export async function dangNhapLai(dinhDanh, ngaySinhVN) {
-  const d = String(dinhDanh || '').trim();
-  if (!d) throw new Error('Nhập số điện thoại hoặc mã lịch');
-  const loi = loiNgaySinh(ngaySinhVN);
-  if (loi) throw new Error(loi);
-  const ns = docNgayVN(ngaySinhVN);
-  const r = await DL.dangNhapKhach(chuanSdt(d) || d.toUpperCase(), ns);
-  await DL.datPhien(r.phien);
+  if (r.ma_may) DL.luuMaMay(sdt, r.ma_may);
   return napToi();
 }
 // ---- đăng nhập thử (chỉ khi máy chủ bật chế độ thử) ----

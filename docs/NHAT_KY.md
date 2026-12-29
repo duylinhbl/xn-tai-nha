@@ -2,6 +2,23 @@
 
 Mới nhất ở trên. Số theo chính.phụ.vá (docs/QUY_UOC.md mục 7). Chưa có bản dùng thật; mọi bản 0.x chỉ chạy trên dữ liệu giả.
 
+## 0.6.1 (29/12/2026)
+
+**Đổi (anh Linh chốt 29/12)**
+- Khách chỉ đăng nhập bằng SĐT + mã OTP. Bỏ đăng nhập bằng SĐT/mã lịch + ngày sinh (dễ trùng người).
+- Máy quen: nhập đúng OTP thì máy được nhớ. Đăng xuất rồi vào lại trên máy đó chỉ cần gõ SĐT, không hỏi mã. Đổi máy mới thì nhận mã lại. Máy 180 ngày không dùng thì phải nhận mã lại.
+- Xem kết quả không đòi mã lần nữa (bỏ bước Xác nhận số điện thoại ở thẻ Kết quả của 0.6.0).
+- CCCD trên phiếu LIS chỉ để gom: các mã BN cùng CCCD là một người, hiện chung dưới SĐT. Phiếu không SĐT mà CCCD trùng mã BN đã có SĐT thì vẫn lưu; không khớp gì thì bỏ qua.
+- Ẩn thêm giang mai (giang mai, Syphilis, TPHA, RPR, VDRL, Treponema), cùng HIV.
+- Màn đăng nhập khách: một ô Số điện thoại, nút Tiếp tục.
+
+**Sửa lỗi**
+- Màn so sánh 2 lần: dấu ▲▼ nằm cùng dòng với kết quả.
+
+**CSDL**: `0.6.1_may_quen_gom_cccd.sql` (bảng `may_tin_cay`; bỏ `otp_phien`; `nguoi_benh.so_cccd`; hàm `cccd_chuan`, `ket_qua_ma_bn_cua_sdt`; viết lại `ket_qua_sdt_cua_toi`, `ket_qua_nguoi_ds`, `ket_qua_mo`, `ket_qua_nap` nhận thêm `so_cccd`), dữ liệu giả `0.6.1_thu_may_quen_gom_cccd.sql` (mã THU-BN0003 cùng CCCD chị Thử, có TPHA). Bài kiểm `tests/sql/ket_qua_lis.sql` sửa theo 0.6.1.
+**Edge function**: `otp-xac-nhan` cấp mã máy; `dang-nhap-khach` đổi thành vào lại bằng SĐT + mã máy; `dang-nhap-thu` bỏ ghi phiên OTP.
+**Thứ tự đưa lên**: SQL → edge function → giao diện. Quay lại: mục HOÀN TÁC trong 2 tệp SQL 0.6.1, edge function và giao diện 0.6.0.
+
 ## 0.6.0 (29/12/2026)
 
 **Thêm**

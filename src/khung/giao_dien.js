@@ -1,7 +1,7 @@
 // Lớp giao diện của khung app: màn đăng nhập, đầu trang, thanh thẻ dưới đáy, điều hướng, thông báo.
 // Đây là tệp vào của bản đóng gói app.js; chỉ tệp này được import giao diện các màn khác.
 import * as NV from './nghiep_vu.js';
-import { $, $$, esc, toast, khung, baoLoi, dangTai, trong, choNut, oNgaySinh, ganONgay } from '../chung/khung.js';
+import { $, $$, esc, toast, khung, baoLoi, dangTai, trong, choNut } from '../chung/khung.js';
 import { hinh } from '../chung/hinh.js';
 import { gioVN } from '../chung/ngay.js';
 import * as KHACH from '../khach/giao_dien.js';
@@ -67,20 +67,19 @@ function veMan() { const f = MAN[_the]; if (f) veLai(f); }
 function veLai(f) { Promise.resolve(f()).catch(e => { NV.ghiLoi(_the, e); if (khung()) khung().innerHTML = baoLoi(e); }); }
 
 // ---- màn đăng nhập ----
-// kieu: 'moi' (khách đăng ký), 'lai' (khách đã đăng ký), 'nv' (nhân viên bệnh viện, tài khoản Quản lý hành chính)
+// kieu: 'khach' (SĐT + OTP, máy quen khỏi OTP) hoặc 'nv' (nhân viên bệnh viện, tài khoản Quản lý hành chính)
 const KHOA_KIEU = 'xn_kieu_dang_nhap';   // nhớ lần trước là nhân viên hay khách, để mở đúng ô
-function veDangNhap(kieu = 'moi', thongDiep = '') {
+function veDangNhap(kieu = 'khach', thongDiep = '') {
   const laNv = kieu === 'nv';
   try { localStorage.setItem(KHOA_KIEU, laNv ? 'nv' : 'khach'); } catch (_) { /* trình duyệt chặn lưu thì thôi */ }
   $('#app').innerHTML = `<div class="dn">
     <div class="dn-dau"><img src="logo.png" alt="" width="64" height="64"><h1>Xét nghiệm tại nhà</h1><p>Bệnh viện Đa khoa Cao su Dầu Tiếng</p></div>
     ${thongDiep ? `<div class="uk-alert loi" role="alert">${esc(thongDiep)}</div>` : ''}
     <div class="dn-the card">
-      ${laNv ? '<h2 class="dn-tieu">Đăng nhập nhân viên</h2>'
-        : `<div class="uk-seg" role="tablist"><button class="${kieu === 'moi' ? 'uk-on' : ''}" data-k="moi">Mã xác nhận</button><button class="${kieu === 'lai' ? 'uk-on' : ''}" data-k="lai">Ngày sinh</button></div>`}
+      <h2 class="dn-tieu">${laNv ? 'Đăng nhập nhân viên' : 'Đăng nhập'}</h2>
       <div id="dn-than"></div>
     </div>
-    <p class="dn-doi">${laNv ? '<button class="lk" data-k="moi">Khách hàng đặt lịch xét nghiệm</button>' : '<button class="lk" data-k="nv">Nhân viên bệnh viện đăng nhập</button>'}</p>
+    <p class="dn-doi">${laNv ? '<button class="lk" data-k="khach">Khách hàng</button>' : '<button class="lk" data-k="nv">Nhân viên bệnh viện đăng nhập</button>'}</p>
     ${NV.cheDoThu() ? `<div class="dn-thu card"><b>Bản thử</b>
       <div class="chips">${NV.VAI_THU.map(([v, c]) => `<button class="chip" data-v="${v}">${esc(c)}</button>`).join('')}</div></div>` : ''}
     <p class="dn-chan mut">Phiên bản ${esc(BAN)}</p></div><div id="toast" role="status"></div>`;
@@ -88,7 +87,7 @@ function veDangNhap(kieu = 'moi', thongDiep = '') {
   $$('[data-v]').forEach(b => b.onclick = () => choNut(b, async () => {
     try { await NV.vaoThu(b.dataset.v); vaoApp(); } catch (e) { toast(e.message); }
   }));
-  if (laNv) veDangNhapNhanVien(); else if (kieu === 'moi') veBuocSdt(); else veDangNhapLai();
+  if (laNv) veDangNhapNhanVien(); else veBuocSdt();
 }
 function veDangNhapNhanVien() {
   $('#dn-than').innerHTML = `<form id="f4"><label>Số điện thoại<input name="sdt" type="tel" inputmode="tel" autocomplete="username" placeholder="09xx xxx xxx" required></label>
@@ -104,10 +103,10 @@ function veDangNhapNhanVien() {
 }
 function veBuocSdt() {
   $('#dn-than').innerHTML = `<form id="f1"><label>Số điện thoại<input name="sdt" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xx xxx xxx" required></label>
-    <p class="mut">Mã xác nhận gửi qua Zalo</p><div id="loi"></div><button class="full">Gửi mã</button></form>`;
-  $('#f1').onsubmit = ev => { ev.preventDefault(); const nut = $('#f1 button');
+    <div id="loi"></div><button class="full">Tiếp tục</button></form>`;
+  $('#f1').onsubmit = ev => { ev.preventDefault(); const nut = $('#f1 button'), sdt = $('#f1 [name=sdt]').value;
     choNut(nut, async () => {
-      try { const r = await NV.guiMa(ev.target.sdt.value); veBuocMa(r); } catch (e) { $('#loi').innerHTML = baoLoi(e); }
+      try { const r = await NV.tiepTuc(sdt); if (r.daVao) vaoApp(); else veBuocMa(r); } catch (e) { $('#loi').innerHTML = baoLoi(e); }
     }); };
 }
 function veBuocMa({ sdt, kenh, maThu }) {
@@ -118,20 +117,9 @@ function veBuocMa({ sdt, kenh, maThu }) {
   $('#doiso').onclick = veBuocSdt;
   $('#f2').onsubmit = ev => { ev.preventDefault();
     choNut($('#f2 button'), async () => {
-      try { await NV.xacNhanMa(sdt, ev.target.ma.value); vaoApp(); } catch (e) { $('#loi').innerHTML = baoLoi(e); }
+      try { await NV.xacNhanMa(sdt, $('#f2 [name=ma]').value); vaoApp(); } catch (e) { $('#loi').innerHTML = baoLoi(e); }
     }); };
 }
-function veDangNhapLai() {
-  $('#dn-than').innerHTML = `<form id="f3"><label>Số điện thoại hoặc mã lịch<input name="dd" autocomplete="username" required></label>
-    ${oNgaySinh('ns')}
-    <div id="loi"></div><button class="full">Đăng nhập</button></form>`;
-  ganONgay($('#f3 [name=ns]'));
-  $('#f3').onsubmit = ev => { ev.preventDefault();
-    choNut($('#f3 button'), async () => {
-      try { await NV.dangNhapLai(ev.target.dd.value, ev.target.ns.value); vaoApp(); } catch (e) { $('#loi').innerHTML = baoLoi(e); }
-    }); };
-}
-
 // ---- thông báo ----
 async function veThongBao() {
   const l = _luot; khung().innerHTML = dangTai();
@@ -160,7 +148,7 @@ function vaoApp(vuaKiemVai = false) {
   $('.hdr-top').insertAdjacentHTML('beforeend', `<button class="thoat" id="thoat" aria-label="Đăng xuất">${hinh('thoat')}</button>`);
   $('#thoat').onclick = async () => {
     if (!confirm('Đăng xuất khỏi app?')) return;
-    const laNv = NV.laNhanVien(); await NV.thoat(); _the = null; veDangNhap(laNv ? 'nv' : 'lai');
+    const laNv = NV.laNhanVien(); await NV.thoat(); _the = null; veDangNhap(laNv ? 'nv' : 'khach');
   };
   NV.moThongBao().then(r => window.XNAPP.datDem(r.chuaDoc)).catch(() => {});
   // Nhân viên lấy từ Quản lý hành chính: kiểm lại vai mỗi lần mở app (chạy nền, không chặn màn hình).
@@ -177,7 +165,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     const { daDangNhap } = await NV.khoiDong(window.XN_CAU_HINH);
     let kieuCu = null; try { kieuCu = localStorage.getItem(KHOA_KIEU); } catch (_) { /* không đọc được thì mở ô khách */ }
-    if (daDangNhap) vaoApp(); else veDangNhap(kieuCu === 'nv' ? 'nv' : 'moi');
+    if (daDangNhap) vaoApp(); else veDangNhap(kieuCu === 'nv' ? 'nv' : 'khach');
   } catch (e) { $('#app').innerHTML = baoLoi(e); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 });

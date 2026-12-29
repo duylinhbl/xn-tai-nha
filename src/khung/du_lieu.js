@@ -1,4 +1,4 @@
-// Lớp dữ liệu của khung app: kết nối, phiên đăng nhập, hồ sơ người dùng, thông báo, ghi lỗi.
+// Lớp dữ liệu của khung app: kết nối, phiên đăng nhập, mã máy quen, hồ sơ người dùng, thông báo, ghi lỗi.
 import { ketNoi, mayChu, lay, goiHam, goiDichVu, moMayChuNguon, mayChuNguon } from '../chung/may_chu.js';
 
 export const moKetNoi = cfg => { ketNoi(cfg); };
@@ -12,7 +12,14 @@ export async function docCauHinh() {
 }
 export const guiOtp = soDienThoai => goiDichVu('otp-gui', { so_dien_thoai: soDienThoai });
 export const xacNhanOtp = (soDienThoai, ma) => goiDichVu('otp-xac-nhan', { so_dien_thoai: soDienThoai, ma });
-export const dangNhapKhach = (dinhDanh, ngaySinh) => goiDichVu('dang-nhap-khach', { dinh_danh: dinhDanh, ngay_sinh: ngaySinh });
+export const dangNhapMayQuen = (soDienThoai, maMay) => goiDichVu('dang-nhap-khach', { so_dien_thoai: soDienThoai, ma_may: maMay });
+// Mã máy quen (0.6.1): giữ trên máy theo từng SĐT, đăng xuất không xoá. Trình duyệt chặn lưu thì coi như máy lạ.
+const KHOA_MAY = 'xn_may_quen';
+const docBangMay = () => { try { return JSON.parse(localStorage.getItem(KHOA_MAY) || '{}') || {}; } catch (_) { return {}; } };
+const ghiBangMay = b => { try { localStorage.setItem(KHOA_MAY, JSON.stringify(b)); } catch (_) { /* không lưu được thì lần sau hỏi OTP */ } };
+export const docMaMay = sdt => docBangMay()[sdt] || null;
+export const luuMaMay = (sdt, maMay) => { const b = docBangMay(); b[sdt] = maMay; ghiBangMay(b); };
+export const xoaMaMay = sdt => { const b = docBangMay(); delete b[sdt]; ghiBangMay(b); };
 export const dangNhapThu = vaiTro => goiDichVu('dang-nhap-thu', { vai_tro: vaiTro });
 // ---- nhân viên: đăng nhập ở máy chủ giữ mật khẩu (QLHC), đổi phiên đó lấy phiên XN ----
 export async function dangNhapNguonNhanVien(cfgNguon, email, matKhau) {

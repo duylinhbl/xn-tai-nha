@@ -56,7 +56,32 @@
   }
   var guiOtp = (soDienThoai) => goiDichVu("otp-gui", { so_dien_thoai: soDienThoai });
   var xacNhanOtp = (soDienThoai, ma) => goiDichVu("otp-xac-nhan", { so_dien_thoai: soDienThoai, ma });
-  var dangNhapKhach = (dinhDanh, ngaySinh) => goiDichVu("dang-nhap-khach", { dinh_danh: dinhDanh, ngay_sinh: ngaySinh });
+  var dangNhapMayQuen = (soDienThoai, maMay) => goiDichVu("dang-nhap-khach", { so_dien_thoai: soDienThoai, ma_may: maMay });
+  var KHOA_MAY = "xn_may_quen";
+  var docBangMay = () => {
+    try {
+      return JSON.parse(localStorage.getItem(KHOA_MAY) || "{}") || {};
+    } catch (_) {
+      return {};
+    }
+  };
+  var ghiBangMay = (b) => {
+    try {
+      localStorage.setItem(KHOA_MAY, JSON.stringify(b));
+    } catch (_) {
+    }
+  };
+  var docMaMay = (sdt) => docBangMay()[sdt] || null;
+  var luuMaMay = (sdt, maMay) => {
+    const b = docBangMay();
+    b[sdt] = maMay;
+    ghiBangMay(b);
+  };
+  var xoaMaMay = (sdt) => {
+    const b = docBangMay();
+    delete b[sdt];
+    ghiBangMay(b);
+  };
   var dangNhapThu = (vaiTro) => goiDichVu("dang-nhap-thu", { vai_tro: vaiTro });
   async function dangNhapNguonNhanVien(cfgNguon, email, matKhau) {
     const r = lay(await moMayChuNguon(cfgNguon).auth.signInWithPassword({ email, password: matKhau }));
@@ -85,70 +110,6 @@
   };
   var toi = () => _toi || { id: null, vai_tro: [], nhan_vien: null, khach_hang: null };
   var coVaiTro = (...vt) => toi().vai_tro.some((v) => vt.includes(v));
-
-  // src/chung/ngay.js
-  var VN = "Asia/Ho_Chi_Minh";
-  var hai = (n) => String(n).padStart(2, "0");
-  var homNay = (luc = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: VN }).format(luc);
-  function dauThang(iso = homNay(), lech = 0) {
-    const [y, m] = iso.split("-").map(Number), t = new Date(Date.UTC(y, m - 1 + lech, 1));
-    return `${t.getUTCFullYear()}-${hai(t.getUTCMonth() + 1)}-01`;
-  }
-  var congNgay = (iso, n) => {
-    const t = /* @__PURE__ */ new Date(iso + "T00:00:00Z");
-    t.setUTCDate(t.getUTCDate() + n);
-    return t.toISOString().slice(0, 10);
-  };
-  var ngayVN = (iso) => {
-    if (!iso) return "";
-    const [y, m, d] = String(iso).slice(0, 10).split("-");
-    return `${d}/${m}/${y}`;
-  };
-  var ngayNgan = (iso) => ngayVN(iso).slice(0, 5);
-  var thangVN = (iso) => {
-    const [y, m] = String(iso).split("-");
-    return `${m}/${y}`;
-  };
-  function gioVN(ts) {
-    if (!ts) return "";
-    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: VN, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(ts)).map((x) => [x.type, x.value]));
-    return `${p.hour}:${p.minute} ${p.day}/${p.month}`;
-  }
-  function dinhDangKhiGo(s) {
-    const v = String(s || "");
-    if (/[/.-]/.test(v)) return v.replace(/[^\d/.-]/g, "").replace(/[.-]/g, "/").replace(/\/{2,}/g, "/").slice(0, 10);
-    const so = v.replace(/\D/g, "").slice(0, 8);
-    return [so.slice(0, 2), so.slice(2, 4), so.slice(4)].filter(Boolean).join("/");
-  }
-  function tachNgay(s) {
-    const v = String(s || "").trim();
-    const m = v.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/) || v.match(/^(\d{2})(\d{2})(\d{4})$/);
-    return m ? { d: +m[1], mo: +m[2], y: +m[3] } : null;
-  }
-  function loiNgaySinh(s, nay = homNay()) {
-    const v = String(s || "").trim();
-    if (!v) return "Chưa nhập ngày sinh";
-    const p = tachNgay(v);
-    if (!p || p.mo < 1 || p.mo > 12) return "Ngày sinh không hợp lệ";
-    const cuoiThang = new Date(Date.UTC(p.y, p.mo, 0)).getUTCDate();
-    if (p.d < 1 || p.d > cuoiThang) return "Ngày sinh không hợp lệ";
-    const iso = `${p.y}-${hai(p.mo)}-${hai(p.d)}`;
-    if (iso > nay || p.y < +nay.slice(0, 4) - 120) return "Ngày sinh không hợp lệ";
-    return "";
-  }
-  function docNgayVN(s) {
-    const p = tachNgay(s);
-    if (!p) return null;
-    const { d, mo: mo4, y } = p, t = new Date(Date.UTC(y, mo4 - 1, d));
-    if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo4 - 1 || t.getUTCDate() !== d) return null;
-    return `${y}-${hai(mo4)}-${hai(d)}`;
-  }
-  var tuoi = (ngaySinh, nay = homNay()) => {
-    if (!ngaySinh) return null;
-    const [y, m, d] = ngaySinh.split("-").map(Number), [Y, M, D] = nay.split("-").map(Number);
-    return Y - y - (M < m || M === m && D < d ? 1 : 0);
-  };
-  var tien = (n) => Math.round(Number(n) || 0).toLocaleString("vi-VN") + " đ";
 
   // src/chung/nhan.js
   var TRANG_THAI = {
@@ -230,26 +191,29 @@
     datToi(t);
     return t;
   }
-  async function guiMa(sdtNhap) {
+  async function tiepTuc(sdtNhap) {
     const sdt = chuanSdt(sdtNhap);
     if (!sdt) throw new Error("Số điện thoại không hợp lệ");
+    const maMay = docMaMay(sdt);
+    if (maMay) {
+      try {
+        const r2 = await dangNhapMayQuen(sdt, maMay);
+        await datPhien(r2.phien);
+        await napToi();
+        return { daVao: true };
+      } catch (e) {
+        if (/quá 5 lần/.test(e.message || "")) throw e;
+        xoaMaMay(sdt);
+      }
+    }
     const r = await guiOtp(sdt);
-    return { sdt, kenh: r.kenh, maThu: r.ma_thu || null };
+    return { daVao: false, sdt, kenh: r.kenh, maThu: r.ma_thu || null };
   }
   async function xacNhanMa(sdt, ma) {
     if (!/^\d{6}$/.test(String(ma || "").trim())) throw new Error("Mã gồm 6 chữ số");
     const r = await xacNhanOtp(sdt, String(ma).trim());
     await datPhien(r.phien);
-    return napToi();
-  }
-  async function dangNhapLai(dinhDanh, ngaySinhVN) {
-    const d = String(dinhDanh || "").trim();
-    if (!d) throw new Error("Nhập số điện thoại hoặc mã lịch");
-    const loi = loiNgaySinh(ngaySinhVN);
-    if (loi) throw new Error(loi);
-    const ns = docNgayVN(ngaySinhVN);
-    const r = await dangNhapKhach(chuanSdt(d) || d.toUpperCase(), ns);
-    await datPhien(r.phien);
+    if (r.ma_may) luuMaMay(sdt, r.ma_may);
     return napToi();
   }
   var VAI_THU = [
@@ -356,6 +320,70 @@
   }
   var daDoc = (id) => docThongBao(id);
   var ghiLoi2 = (trang, e) => ghiLoi({ nguoi: toi().id, trang, thong_diep: String(e && e.message || e).slice(0, 500), chi_tiet: String(e && e.stack || "").slice(0, 2e3) });
+
+  // src/chung/ngay.js
+  var VN = "Asia/Ho_Chi_Minh";
+  var hai = (n) => String(n).padStart(2, "0");
+  var homNay = (luc = /* @__PURE__ */ new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: VN }).format(luc);
+  function dauThang(iso = homNay(), lech = 0) {
+    const [y, m] = iso.split("-").map(Number), t = new Date(Date.UTC(y, m - 1 + lech, 1));
+    return `${t.getUTCFullYear()}-${hai(t.getUTCMonth() + 1)}-01`;
+  }
+  var congNgay = (iso, n) => {
+    const t = /* @__PURE__ */ new Date(iso + "T00:00:00Z");
+    t.setUTCDate(t.getUTCDate() + n);
+    return t.toISOString().slice(0, 10);
+  };
+  var ngayVN = (iso) => {
+    if (!iso) return "";
+    const [y, m, d] = String(iso).slice(0, 10).split("-");
+    return `${d}/${m}/${y}`;
+  };
+  var ngayNgan = (iso) => ngayVN(iso).slice(0, 5);
+  var thangVN = (iso) => {
+    const [y, m] = String(iso).split("-");
+    return `${m}/${y}`;
+  };
+  function gioVN(ts) {
+    if (!ts) return "";
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: VN, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(ts)).map((x) => [x.type, x.value]));
+    return `${p.hour}:${p.minute} ${p.day}/${p.month}`;
+  }
+  function dinhDangKhiGo(s) {
+    const v = String(s || "");
+    if (/[/.-]/.test(v)) return v.replace(/[^\d/.-]/g, "").replace(/[.-]/g, "/").replace(/\/{2,}/g, "/").slice(0, 10);
+    const so = v.replace(/\D/g, "").slice(0, 8);
+    return [so.slice(0, 2), so.slice(2, 4), so.slice(4)].filter(Boolean).join("/");
+  }
+  function tachNgay(s) {
+    const v = String(s || "").trim();
+    const m = v.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/) || v.match(/^(\d{2})(\d{2})(\d{4})$/);
+    return m ? { d: +m[1], mo: +m[2], y: +m[3] } : null;
+  }
+  function loiNgaySinh(s, nay = homNay()) {
+    const v = String(s || "").trim();
+    if (!v) return "Chưa nhập ngày sinh";
+    const p = tachNgay(v);
+    if (!p || p.mo < 1 || p.mo > 12) return "Ngày sinh không hợp lệ";
+    const cuoiThang = new Date(Date.UTC(p.y, p.mo, 0)).getUTCDate();
+    if (p.d < 1 || p.d > cuoiThang) return "Ngày sinh không hợp lệ";
+    const iso = `${p.y}-${hai(p.mo)}-${hai(p.d)}`;
+    if (iso > nay || p.y < +nay.slice(0, 4) - 120) return "Ngày sinh không hợp lệ";
+    return "";
+  }
+  function docNgayVN(s) {
+    const p = tachNgay(s);
+    if (!p) return null;
+    const { d, mo: mo4, y } = p, t = new Date(Date.UTC(y, mo4 - 1, d));
+    if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo4 - 1 || t.getUTCDate() !== d) return null;
+    return `${y}-${hai(mo4)}-${hai(d)}`;
+  }
+  var tuoi = (ngaySinh, nay = homNay()) => {
+    if (!ngaySinh) return null;
+    const [y, m, d] = ngaySinh.split("-").map(Number), [Y, M, D] = nay.split("-").map(Number);
+    return Y - y - (M < m || M === m && D < d ? 1 : 0);
+  };
+  var tien = (n) => Math.round(Number(n) || 0).toLocaleString("vi-VN") + " đ";
 
   // src/chung/khung.js
   var $ = (s, goc = document) => goc.querySelector(s);
@@ -1782,27 +1810,13 @@
   // src/ket_qua/du_lieu.js
   var dsNguoi = () => goiHam("ket_qua_nguoi_ds");
   var moKetQua = (maBnHis, phieuIds = null) => goiHam("ket_qua_mo", { p_ma_bn_his: maBnHis, p_phieu_ids: phieuIds });
-  var guiOtp2 = (soDienThoai) => goiDichVu("otp-gui", { so_dien_thoai: soDienThoai });
-  var xacNhanOtp2 = (soDienThoai, ma) => goiDichVu("otp-xac-nhan", { so_dien_thoai: soDienThoai, ma });
-  var datPhien2 = async (p) => lay(await mayChu().auth.setSession(p));
 
   // src/ket_qua/nghiep_vu.js
   async function moDanhSach() {
     const r = await dsNguoi();
-    return { canOtp: !!r.can_otp, sdt: r.so_dien_thoai || null, nguoi: r.nguoi || [] };
+    return { sdt: r.so_dien_thoai || null, nguoi: r.nguoi || [] };
   }
   var nhanNguoi = (n) => n.ho_ten + (n.nam_sinh ? " · " + n.nam_sinh : "");
-  async function guiMa2(sdt) {
-    if (!sdt) throw new Error("Tài khoản chưa có số điện thoại");
-    const r = await guiOtp2(sdt);
-    return { kenh: r.kenh, maThu: r.ma_thu || null };
-  }
-  async function xacNhanMa2(sdt, ma) {
-    const so = String(ma || "").trim();
-    if (!/^\d{6}$/.test(so)) throw new Error("Mã gồm 6 chữ số");
-    const r = await xacNhanOtp2(sdt, so);
-    await datPhien2(r.phien);
-  }
   async function moNguoi(maBnHis, phieuIds = null) {
     if (phieuIds && phieuIds.length > 2) throw new Error("Chọn tối đa 2 lần");
     const r = await moKetQua(maBnHis, phieuIds && phieuIds.length ? phieuIds : null);
@@ -1923,7 +1937,10 @@
     khung().innerHTML = dangTai();
     const ds4 = await moDanhSach();
     if (!conMoi3(l)) return;
-    if (ds4.canOtp) return veXacNhan(ds4.sdt);
+    if (!ds4.sdt) {
+      khung().innerHTML = `<div class="muc"><b>Kết quả xét nghiệm</b></div>${trong("Tài khoản không có số điện thoại")}`;
+      return;
+    }
     if (!ds4.nguoi.length) {
       khung().innerHTML = `<div class="muc"><b>Kết quả xét nghiệm</b></div>${trong("Chưa có kết quả")}`;
       return;
@@ -1933,42 +1950,6 @@
     <div class="ds">${ds4.nguoi.map((n) => `<div class="vr" data-n="${esc(n.ma_bn_his)}"><i></i>
       <div class="n"><h3>${esc(nhanNguoi(n))}</h3><span class="mut">${n.so_phieu} lần · gần nhất ${ngayVN(n.ngay_gan_nhat)}</span></div><div class="p"></div></div>`).join("")}</div>`;
     $$("[data-n]").forEach((r) => r.onclick = () => mo3(() => veNguoi(r.dataset.n)));
-  }
-  function veXacNhan(sdt) {
-    if (!sdt) {
-      khung().innerHTML = `<div class="muc"><b>Kết quả xét nghiệm</b></div>${trong("Tài khoản không có số điện thoại")}`;
-      return;
-    }
-    khung().innerHTML = `<div class="muc"><b>Kết quả xét nghiệm</b></div>
-    <form id="fx" class="card form"><h3>Xác nhận số điện thoại</h3><p>Số <b>${esc(sdt)}</b></p>
-      <div id="o-ma"></div><div id="loi"></div><button class="full" id="gui">Gửi mã</button></form>`;
-    let daGui = false;
-    $("#fx").onsubmit = (ev) => {
-      ev.preventDefault();
-      const ma = daGui ? $("#fx [name=ma]").value : "";
-      choNut($("#gui"), async () => {
-        try {
-          if (!daGui) {
-            const r = await guiMa2(sdt);
-            daGui = true;
-            $("#o-ma").innerHTML = `${r.maThu ? `<div class="uk-alert">Mã thử: <b>${esc(r.maThu)}</b></div>` : ""}
-            <label>Mã xác nhận${r.kenh === "zalo" ? " (Zalo)" : ""}<input name="ma" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 số" required></label>`;
-            $("#loi").innerHTML = "";
-            setTimeout(() => {
-              $("#gui").textContent = "Xác nhận";
-              const o = $("#fx [name=ma]");
-              if (o) o.focus();
-            }, 0);
-            return;
-          }
-          await xacNhanMa2(sdt, ma);
-          await app().napLaiToi();
-          veKetQua();
-        } catch (e) {
-          $("#loi").innerHTML = baoLoi(e);
-        }
-      });
-    };
   }
   var oKetQua = (c) => `<b class="${LOP_MUC[c.muc] || ""}">${esc(c.ket_qua ?? "")}${c.muc ? " " + KY_HIEU_MUC[c.muc] : ""}</b>`;
   function bangPhieu(phieu) {
@@ -2274,7 +2255,7 @@
     });
   }
   var KHOA_KIEU = "xn_kieu_dang_nhap";
-  function veDangNhap(kieu = "moi", thongDiep = "") {
+  function veDangNhap(kieu = "khach", thongDiep = "") {
     const laNv = kieu === "nv";
     try {
       localStorage.setItem(KHOA_KIEU, laNv ? "nv" : "khach");
@@ -2284,10 +2265,10 @@
     <div class="dn-dau"><img src="logo.png" alt="" width="64" height="64"><h1>Xét nghiệm tại nhà</h1><p>Bệnh viện Đa khoa Cao su Dầu Tiếng</p></div>
     ${thongDiep ? `<div class="uk-alert loi" role="alert">${esc(thongDiep)}</div>` : ""}
     <div class="dn-the card">
-      ${laNv ? '<h2 class="dn-tieu">Đăng nhập nhân viên</h2>' : `<div class="uk-seg" role="tablist"><button class="${kieu === "moi" ? "uk-on" : ""}" data-k="moi">Mã xác nhận</button><button class="${kieu === "lai" ? "uk-on" : ""}" data-k="lai">Ngày sinh</button></div>`}
+      <h2 class="dn-tieu">${laNv ? "Đăng nhập nhân viên" : "Đăng nhập"}</h2>
       <div id="dn-than"></div>
     </div>
-    <p class="dn-doi">${laNv ? '<button class="lk" data-k="moi">Khách hàng đặt lịch xét nghiệm</button>' : '<button class="lk" data-k="nv">Nhân viên bệnh viện đăng nhập</button>'}</p>
+    <p class="dn-doi">${laNv ? '<button class="lk" data-k="khach">Khách hàng</button>' : '<button class="lk" data-k="nv">Nhân viên bệnh viện đăng nhập</button>'}</p>
     ${cheDoThu() ? `<div class="dn-thu card"><b>Bản thử</b>
       <div class="chips">${VAI_THU.map(([v, c]) => `<button class="chip" data-v="${v}">${esc(c)}</button>`).join("")}</div></div>` : ""}
     <p class="dn-chan mut">Phiên bản ${esc(BAN)}</p></div><div id="toast" role="status"></div>`;
@@ -2301,8 +2282,7 @@
       }
     }));
     if (laNv) veDangNhapNhanVien();
-    else if (kieu === "moi") veBuocSdt();
-    else veDangNhapLai();
+    else veBuocSdt();
   }
   function veDangNhapNhanVien() {
     $("#dn-than").innerHTML = `<form id="f4"><label>Số điện thoại<input name="sdt" type="tel" inputmode="tel" autocomplete="username" placeholder="09xx xxx xxx" required></label>
@@ -2327,14 +2307,15 @@
   }
   function veBuocSdt() {
     $("#dn-than").innerHTML = `<form id="f1"><label>Số điện thoại<input name="sdt" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xx xxx xxx" required></label>
-    <p class="mut">Mã xác nhận gửi qua Zalo</p><div id="loi"></div><button class="full">Gửi mã</button></form>`;
+    <div id="loi"></div><button class="full">Tiếp tục</button></form>`;
     $("#f1").onsubmit = (ev) => {
       ev.preventDefault();
-      const nut = $("#f1 button");
+      const nut = $("#f1 button"), sdt = $("#f1 [name=sdt]").value;
       choNut(nut, async () => {
         try {
-          const r = await guiMa(ev.target.sdt.value);
-          veBuocMa(r);
+          const r = await tiepTuc(sdt);
+          if (r.daVao) vaoApp();
+          else veBuocMa(r);
         } catch (e) {
           $("#loi").innerHTML = baoLoi(e);
         }
@@ -2351,24 +2332,7 @@
       ev.preventDefault();
       choNut($("#f2 button"), async () => {
         try {
-          await xacNhanMa(sdt, ev.target.ma.value);
-          vaoApp();
-        } catch (e) {
-          $("#loi").innerHTML = baoLoi(e);
-        }
-      });
-    };
-  }
-  function veDangNhapLai() {
-    $("#dn-than").innerHTML = `<form id="f3"><label>Số điện thoại hoặc mã lịch<input name="dd" autocomplete="username" required></label>
-    ${oNgaySinh("ns")}
-    <div id="loi"></div><button class="full">Đăng nhập</button></form>`;
-    ganONgay($("#f3 [name=ns]"));
-    $("#f3").onsubmit = (ev) => {
-      ev.preventDefault();
-      choNut($("#f3 button"), async () => {
-        try {
-          await dangNhapLai(ev.target.dd.value, ev.target.ns.value);
+          await xacNhanMa(sdt, $("#f2 [name=ma]").value);
           vaoApp();
         } catch (e) {
           $("#loi").innerHTML = baoLoi(e);
@@ -2414,7 +2378,7 @@
       const laNv = laNhanVien();
       await thoat();
       _the = null;
-      veDangNhap(laNv ? "nv" : "lai");
+      veDangNhap(laNv ? "nv" : "khach");
     };
     moThongBao().then((r) => window.XNAPP.datDem(r.chuaDoc)).catch(() => {
     });
@@ -2442,7 +2406,7 @@
       } catch (_) {
       }
       if (daDangNhap) vaoApp();
-      else veDangNhap(kieuCu === "nv" ? "nv" : "moi");
+      else veDangNhap(kieuCu === "nv" ? "nv" : "khach");
     } catch (e) {
       $("#app").innerHTML = baoLoi(e);
     }

@@ -1,28 +1,18 @@
-// Khách đăng nhập lại không cần OTP: (SĐT hoặc mã lịch) + ngày sinh. Sai 5 lần trong 15 phút thì khoá 15 phút.
-import { phucVu, traLoi, traLoi_loi, mayChuQuanTri, chuanHoaSdt, taoPhien, emailKhach } from "../_chung/may_chu.ts";
+// Khách vào lại trên máy quen (0.6.1): SĐT + mã máy cấp lúc nhập đúng OTP. Không còn đăng nhập bằng ngày sinh (anh Linh bỏ 29/12).
+// Sai 5 lần trong 15 phút thì khoá 15 phút. Máy lạ, mã sai hoặc hết hạn: app chuyển sang gửi OTP.
+import { phucVu, traLoi, traLoi_loi, mayChuQuanTri, chuanHoaSdt, taoPhien, emailKhach, kiemMaMay } from "../_chung/may_chu.ts";
 
 phucVu(async (than) => {
-  const dinhDanh = String(than.dinh_danh ?? "").trim().toUpperCase();
-  const ngaySinh = String(than.ngay_sinh ?? "");
-  if (!dinhDanh || !/^\d{4}-\d{2}-\d{2}$/.test(ngaySinh)) return traLoi_loi("Nhập số điện thoại hoặc mã lịch, và ngày sinh");
+  const sdt = chuanHoaSdt(than.so_dien_thoai);
+  const maMay = String(than.ma_may ?? "");
+  if (!sdt || !maMay) return traLoi_loi("Nhập số điện thoại");
   const quanTri = mayChuQuanTri();
-
-  let sdt = chuanHoaSdt(dinhDanh);
-  if (!sdt) {   // là mã lịch
-    const { data: lich } = await quanTri.from("lich_dat").select("khach_hang:khach_hang_id(so_dien_thoai)").eq("ma_lich", dinhDanh).maybeSingle();
-    sdt = (lich?.khach_hang as { so_dien_thoai?: string } | null)?.so_dien_thoai ?? null;
-  }
-  const khoaKhoa = sdt ?? dinhDanh;
   const muoiLamPhutTruoc = new Date(Date.now() - 15 * 60_000).toISOString();
   const { count } = await quanTri.from("dang_nhap_log").select("id", { count: "exact", head: true })
-    .eq("so_dien_thoai", khoaKhoa).eq("thanh_cong", false).gte("luc", muoiLamPhutTruoc);
+    .eq("so_dien_thoai", sdt).eq("thanh_cong", false).gte("luc", muoiLamPhutTruoc);
   if ((count ?? 0) >= 5) return traLoi_loi("Sai quá 5 lần, anh/chị đợi 15 phút rồi thử lại", 429);
-
-  const { data: khach } = sdt
-    ? await quanTri.from("khach_hang").select("id, ngay_sinh").eq("so_dien_thoai", sdt).maybeSingle()
-    : { data: null };
-  const dung = !!khach && khach.ngay_sinh === ngaySinh;
-  await quanTri.from("dang_nhap_log").insert({ so_dien_thoai: khoaKhoa, thanh_cong: dung });
-  if (!dung) return traLoi_loi("Thông tin chưa khớp. Nếu chưa đăng ký, anh/chị chọn Đăng ký mới", 401);
-  return traLoi({ phien: await taoPhien(quanTri, emailKhach(sdt!)) });
+  const dung = await kiemMaMay(quanTri, sdt, maMay);
+  await quanTri.from("dang_nhap_log").insert({ so_dien_thoai: sdt, thanh_cong: dung });
+  if (!dung) return traLoi_loi("Máy chưa xác nhận", 401);
+  return traLoi({ phien: await taoPhien(quanTri, emailKhach(sdt)) });
 });

@@ -139,7 +139,7 @@ nav .dem{position:absolute;top:2px;left:50%;margin-left:6px;min-width:17px;paddi
 .kq-bang small{display:block;font-size:12px;color:var(--mut);font-weight:400;white-space:normal}
 .kq-bang td.mut{font-size:13px}.kq-ss td:first-child{width:44%}
 .kq-cao,.kq-thap{color:var(--red)}
-.kq-xu{display:inline;margin-left:6px;font-size:11px;color:var(--mut)}
+.kq-bang small.kq-xu{display:inline;margin-left:6px;font-size:11px;color:var(--mut)}
 .kq-nut{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.kq-nut #cac{grid-column:1/-1}
 .kq-nut button{min-height:44px;padding:10px 8px}.kq-nut button:disabled,.full:disabled{opacity:.45;cursor:default}
 .kq-loc{margin-bottom:12px}
