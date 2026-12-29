@@ -9,6 +9,7 @@ import * as LICH from '../src/lich_dat/nghiep_vu.js';
 import * as BC from '../src/bao_cao/nghiep_vu.js';
 import * as QT from '../src/quan_tri/nghiep_vu.js';
 import * as TV from '../src/tu_van/nghiep_vu.js';
+import * as KQ from '../src/ket_qua/nghiep_vu.js';
 import { VAI_XEM_BAO_CAO } from '../src/chung/nhan.js';
 import { readFileSync, readdirSync } from 'node:fs';
 
@@ -99,7 +100,9 @@ kiem(/mã bệnh nhân/i.test(await nem(() => LICH.nhanMau('L1', ''))), 'nhận 
 await LICH.nhanMau('L1', ' bn123 ');
 kiem(goi.at(-1)[1].p_ma_bn_his === 'BN123', 'mã BN viết hoa, bỏ khoảng trắng');
 datToi({ id: 'K1', vai_tro: [], nhan_vien: null, khach_hang: null });
-kiem(KHUNG.dsThe()[0].ma === 'ho_so' && KHUNG.dsThe().length === 1, 'khách chưa có hồ sơ: chỉ thấy Hồ sơ');
+kiem(KHUNG.dsThe().map(t => t.ma).join() === 'ket_qua,ho_so', 'khách chưa có hồ sơ: Kết quả, Hồ sơ (0.6.0)');
+datToi({ id: 'K2', vai_tro: [], nhan_vien: null, khach_hang: { ho_ten: 'A' } });
+kiem(KHUNG.dsThe().map(t => t.ma).join() === 'lich_cua_toi,dat_lich,ket_qua,thong_bao,ho_so', 'khách có hồ sơ: thêm thẻ Kết quả');
 datToi({ id: 'N1', vai_tro: ['to_truong', 'lay_mau'], nhan_vien: { ho_ten: 'Tâm' } });
 kiem(KHUNG.dsThe().map(t => t.ma).join() === 'viec,bao_cao,thong_bao', 'tổ trưởng: Việc, Báo cáo, Thông báo');
 kiem(LICH.dsLoai().map(x => x.loai).join() === 'phan_viec,viec_toi,tat_ca', 'tổ trưởng kiêm lấy mẫu thấy 3 danh sách');
@@ -329,6 +332,51 @@ console.log('Nạp bảng giá từ HIS (0.5.2)');
   await QT.napGiaHis(kq.doi, 'xetnghiem.txt');
   kiem(goi[0][0] === 'dm_dich_vu_nap_gia' && JSON.stringify(goi[0][1]) === '{"p_ds":[{"ma_his":"XN_0008","gia":29120}],"p_ten_tep":"xetnghiem.txt"}', 'nạp: dm_dich_vu_nap_gia chỉ gửi dòng đổi giá');
   kiem(/Không có giá thay đổi/.test(await nem(() => QT.napGiaHis([], 'x'))), 'không có dòng đổi thì không gửi');
+}
+
+console.log('Kết quả xét nghiệm (0.6.0)');
+{
+  kiem(KQ.docSo('5,6') === 5.6 && KQ.docSo(' 120 ') === 120 && KQ.docSo('< 0,5') === null && KQ.docSo('Âm tính') === null && KQ.docSo('') === null, 'đọc số: dấu phẩy, khoảng trắng; chữ và dấu < không phải số');
+  kiem(KQ.mucChiSo({ ket_qua: '7,4', chi_so_binh_thuong: '3,9 - 6,4' }) === 'cao' && KQ.mucChiSo({ ket_qua: '3,1', chi_so_binh_thuong: '3,9 - 6,4' }) === 'thap'
+    && KQ.mucChiSo({ ket_qua: '5', chi_so_binh_thuong: '3,9 - 6,4' }) === null, 'mức theo khoảng a - b');
+  kiem(KQ.mucChiSo({ ket_qua: '5,6', chi_so_binh_thuong: '< 5,2' }) === 'cao' && KQ.mucChiSo({ ket_qua: '5', chi_so_binh_thuong: '< 5,2' }) === null
+    && KQ.mucChiSo({ ket_qua: '0,9', chi_so_binh_thuong: '> 1,0' }) === 'thap', 'mức theo < b và > a');
+  kiem(KQ.mucChiSo({ ket_qua: '5', chi_so_binh_thuong: '3 - 4', muc: 'thap' }) === 'thap', 'LIS báo mức thì lấy theo LIS');
+  const ds = [{ id: 'c', ngay_ket_qua: '2026-12-26' }, { id: 'b', ngay_ket_qua: '2026-06-12' }, { id: 'a', ngay_ket_qua: '2025-06-08' }];
+  kiem(KQ.lanTruoc(ds, 'c').id === 'b' && KQ.lanTruoc(ds, 'a') === null, 'lần trước: phiếu cũ hơn kế tiếp, lần đầu không có');
+  kiem(KQ.locTheoNgay(ds, '2026-01-01', '').map(p => p.id).join() === 'c,b' && KQ.locTheoNgay(ds, '', '2025-12-31').map(p => p.id).join() === 'a', 'lọc từ ngày đến ngày');
+  kiem(/sau đến ngày/.test(await nem(() => KQ.locTheoNgay(ds, '2026-02-01', '2026-01-01'))), 'từ ngày sau đến ngày bị chặn');
+  const g = KQ.nhomChiSo([{ nhom: 'Huyết học', ten_xn: 'WBC' }, { nhom: 'Sinh hóa', ten_xn: 'GLU' }, { nhom: 'Huyết học', ten_xn: 'HGB' }, { ten_xn: 'X' }]);
+  kiem(g.map(x => x.nhom + ':' + x.ds.length).join() === 'Huyết học:2,Sinh hóa:1,Xét nghiệm:1', 'gom nhóm giữ thứ tự LIS');
+  const moi = { id: 'm', ngay_ket_qua: '2026-12-26', chi_so: [{ nhom: 'Sinh hóa', ma_xn: 'GLU', ten_xn: 'Glucose', ket_qua: '5,8', don_vi: 'mmol/L', chi_so_binh_thuong: '3,9 - 6,4' },
+    { nhom: 'Sinh hóa', ma_xn: 'TG', ten_xn: 'Triglycerid', ket_qua: '1,7' }] };
+  const cu = { id: 'u', ngay_ket_qua: '2025-06-08', chi_so: [{ nhom: 'Sinh hóa', ma_xn: 'glu', ten_xn: 'Glucose máu', ket_qua: '7,4', chi_so_binh_thuong: '3,9 - 6,4' },
+    { nhom: 'Sinh hóa', ma_xn: 'TG', ten_xn: 'Triglycerid', ket_qua: '1,7' }, { nhom: 'Huyết học', ma_xn: 'HGB', ten_xn: 'HGB', ket_qua: '118' }] };
+  const s = KQ.soSanh([cu, moi]);
+  const glu = s.nhom[0].ds.find(d => d.ten === 'Glucose');
+  kiem(s.cu.id === 'u' && s.moi.id === 'm', 'so sánh: tự xếp lần cũ trái, lần mới phải');
+  kiem(glu && glu.cu.ketQua === '7,4' && glu.cu.muc === 'cao' && glu.moi.muc === null && glu.xu === 'giam', 'khớp theo mã (không phân biệt hoa thường), Glucose giảm, lần cũ cao');
+  kiem(s.nhom[0].ds.find(d => d.ten === 'Triglycerid').xu === 'bang', 'không đổi: bằng');
+  const hgb = s.nhom.find(x => x.nhom === 'Huyết học').ds[0];
+  kiem(hgb.moi === null && hgb.cu.ketQua === '118' && hgb.xu === null, 'chỉ số chỉ có ở 1 lần vẫn hiện, không có chiều');
+  kiem(/đúng 2 lần/.test(await nem(() => KQ.soSanh([moi]))), 'so sánh phải đúng 2 lần');
+  const nd = KQ.noiDungPdf({ ho_ten: 'Nguyễn Thị Thử', ngay_sinh: '1985-03-15', gioi_tinh: 'nu' },
+    { ngay_ket_qua: '2026-12-26', lay_mau_luc: '2026-12-26T00:05:00Z', noi_chi_dinh: 'Xét nghiệm tại nhà', chi_so: moi.chi_so.concat({ nhom: 'Sinh hóa', ten_xn: 'HbA1c', ket_qua: '6,4', chi_so_binh_thuong: '4 - 6' }) },
+    new Date('2026-12-29T03:00:00Z'));
+  kiem(nd.thongTin.find(x => x[0] === 'Lấy mẫu')[1] === '07:05 26/12/2026' && nd.thongTin.find(x => x[0] === 'Ngày sinh')[1] === '15/03/1985', 'PDF: giờ lấy mẫu và ngày sinh theo giờ VN');
+  kiem(nd.nhom[0].dong[2].o[1] === '6,4  Cao' && nd.nhom[0].dong[2].la_bat_thuong && !nd.nhom[0].dong[0].la_bat_thuong, 'PDF: chỉ số cao ghi chữ Cao, tô màu');
+  kiem(!nd.thongTin.some(x => x[0] === 'Số phiếu'), 'PDF: ô trống không in');
+  kiem(KQ.tenTepPdf({ ho_ten: 'Nguyễn Thị Thử' }, { ngay_ket_qua: '2026-12-26' }) === 'KQXN_Nguyen_Thi_Thu_20261226.pdf', 'tên tệp PDF không dấu');
+  goi.length = 0;
+  datMayChu({ rpc: async (ten, ts) => { goi.push([ten, ts]); return { data: ten === 'ket_qua_nguoi_ds' ? { can_otp: false, so_dien_thoai: '0900000001', nguoi: [{ ma_bn_his: 'B1' }] } : { phieu_ds: [], phieu: [] }, error: null }; } });
+  const dsN = await KQ.moDanhSach();
+  kiem(!dsN.canOtp && dsN.nguoi.length === 1 && goi[0][0] === 'ket_qua_nguoi_ds', 'danh sách người: 1 lượt hỏi');
+  await KQ.moNguoi('B1');
+  kiem(goi[1][0] === 'ket_qua_mo' && JSON.stringify(goi[1][1]) === '{"p_ma_bn_his":"B1","p_phieu_ids":null}', 'mở người: ket_qua_mo, mặc định phiếu gần nhất');
+  await KQ.moNguoi('B1', ['x', 'y']);
+  kiem(JSON.stringify(goi[2][1].p_phieu_ids) === '["x","y"]', 'so sánh: gửi đúng 2 phiếu trong 1 lượt');
+  kiem(/tối đa 2/.test(await nem(() => KQ.moNguoi('B1', ['a', 'b', 'c']))) && goi.length === 3, 'quá 2 phiếu bị chặn trước khi gửi');
+  kiem(/6 chữ số/.test(await nem(() => KQ.xacNhanMa('0900000001', '12a'))), 'mã xác nhận sai dạng bị chặn');
 }
 
 ket('Kiểm nghiệp vụ');

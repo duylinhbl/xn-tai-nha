@@ -57,6 +57,26 @@ export async function taoPhien(quanTri: SupabaseClient, email: string) {
   return { access_token: data.session.access_token, refresh_token: data.session.refresh_token };
 }
 
+// Ghi lại phiên vừa mở bằng OTP (0.6.0): chỉ phiên này mới xem được kết quả xét nghiệm của các mã BN gắn SĐT đó.
+// session_id lấy từ mã truy cập vừa cấp; làm mới phiên vẫn giữ session_id nên đăng xuất mới mất.
+// Ghi không được thì vẫn cho đăng nhập (màn Kết quả sẽ hỏi lại mã), chỉ ghi lỗi ra nhật ký máy chủ.
+export async function ghiPhienOtp(quanTri: SupabaseClient, phien: { access_token: string }, sdt: string): Promise<boolean> {
+  try {
+    await ghiPhienOtpThat(quanTri, phien, sdt);
+    return true;
+  } catch (e) {
+    console.error("ghiPhienOtp", e);
+    return false;
+  }
+}
+async function ghiPhienOtpThat(quanTri: SupabaseClient, phien: { access_token: string }, sdt: string) {
+  const phan = phien.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+  const noiDung = JSON.parse(atob(phan + "=".repeat((4 - phan.length % 4) % 4)));
+  if (!noiDung.session_id || !noiDung.sub) throw new Error("Mã truy cập không có session_id");
+  const { error } = await quanTri.from("otp_phien").insert({ session_id: noiDung.session_id, nguoi: noiDung.sub, so_dien_thoai: sdt });
+  if (error) throw error;
+}
+
 // Tìm tài khoản khách theo SĐT; chưa có thì tạo (chỉ sau khi OTP đúng).
 export async function layHoacTaoTaiKhoanKhach(quanTri: SupabaseClient, sdt: string): Promise<string> {
   const email = emailKhach(sdt);

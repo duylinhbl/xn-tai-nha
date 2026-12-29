@@ -1,5 +1,6 @@
 // Kiểm mã OTP; đúng thì tạo (nếu chưa có) tài khoản khách và trả phiên đăng nhập. Sai 5 lần thì mã hỏng.
-import { phucVu, traLoi, traLoi_loi, mayChuQuanTri, chuanHoaSdt, bam, taoPhien, layHoacTaoTaiKhoanKhach } from "../_chung/may_chu.ts";
+// Từ 0.6.0 ghi phiên vào otp_phien: phiên mở bằng OTP mới xem được kết quả xét nghiệm.
+import { phucVu, traLoi, traLoi_loi, mayChuQuanTri, chuanHoaSdt, bam, taoPhien, layHoacTaoTaiKhoanKhach, ghiPhienOtp } from "../_chung/may_chu.ts";
 
 phucVu(async (than) => {
   const sdt = chuanHoaSdt(than.so_dien_thoai);
@@ -15,5 +16,7 @@ phucVu(async (than) => {
   }
   await quanTri.from("otp_ma").update({ da_dung: true }).eq("id", otp.id);
   const email = await layHoacTaoTaiKhoanKhach(quanTri, sdt);
-  return traLoi({ phien: await taoPhien(quanTri, email) });
+  const phien = await taoPhien(quanTri, email);
+  await ghiPhienOtp(quanTri, phien, sdt);
+  return traLoi({ phien });
 });

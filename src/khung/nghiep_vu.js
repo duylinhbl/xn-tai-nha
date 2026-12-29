@@ -106,11 +106,13 @@ export const laNhanVien = () => !!toi().nhan_vien;
 export async function thoat() { await DL.dangXuat(); datToi(null); }
 
 // ---- thẻ dưới đáy theo vai trò ----
-// Khách: Lịch của tôi, Đặt lịch, Thông báo, Hồ sơ. Nhân viên: Việc (+ các thẻ theo vai), Thông báo.
+// Khách: Lịch của tôi, Đặt lịch, Kết quả, Thông báo, Hồ sơ. Chưa khai hồ sơ (người khám tại viện chỉ xem kết quả): Kết quả, Hồ sơ.
+// Nhân viên: Việc (+ các thẻ theo vai), Thông báo.
+const THE_KET_QUA = { ma: 'ket_qua', chu: 'Kết quả', hinh: 'ong' };
 export function dsThe(t = toi()) {
   if (!t.nhan_vien) {
-    if (!t.khach_hang) return [{ ma: 'ho_so', chu: 'Hồ sơ', hinh: 'nguoi' }];
-    return [{ ma: 'lich_cua_toi', chu: 'Lịch của tôi', hinh: 'lich' }, { ma: 'dat_lich', chu: 'Đặt lịch', hinh: 'cong' },
+    if (!t.khach_hang) return [THE_KET_QUA, { ma: 'ho_so', chu: 'Hồ sơ', hinh: 'nguoi' }];
+    return [{ ma: 'lich_cua_toi', chu: 'Lịch của tôi', hinh: 'lich' }, { ma: 'dat_lich', chu: 'Đặt lịch', hinh: 'cong' }, THE_KET_QUA,
       { ma: 'thong_bao', chu: 'Thông báo', hinh: 'chuong' }, { ma: 'ho_so', chu: 'Hồ sơ', hinh: 'nguoi' }];
   }
   const v = t.vai_tro || [], the = [];

@@ -18,6 +18,9 @@ Quy ước tên: `docs/QUY_UOC.md` mục 3 và 8.
 | Tiền xét nghiệm / phụ thu / tổng | `tien_xet_nghiem`, `tien_phu_thu`, `tong_tien` | | tổng là cột tự tính |
 | Mã bệnh nhân trong HIS | `ma_bn_his` | `maBnHis` | khoá khớp kết quả LIS |
 | Tiền thu hoặc hoàn | bảng `thanh_toan` | `thanhToan` | Kế toán xác nhận tay |
+| Người bệnh theo mã BN HIS (cả khám tại viện) | bảng `nguoi_benh` | `nguoi` | cầu nối LIS ghi, khách chỉ đọc |
+| Cặp SĐT ↔ mã BN | bảng `nguoi_benh_sdt` | | chỉ từ phiếu LIS có SĐT |
+| Một phiếu kết quả LIS / một chỉ số | `phieu_ket_qua` / `phieu_ket_qua_ct` | `phieu` / `chiSo` | |
 | Bác sĩ gọi tư vấn | bảng `tu_van`, người là `nguoi_tu_van` | `tuVan` | |
 | Người đó bên QLHC (`nguoi_dung.id`) | `nhan_vien.nguon_id` | `nguonId` | trống = tài khoản tạo trong XN (thử, nội bộ) |
 | Dòng nhân sự QLHC gửi sang (view `giao_tiep.nhan_su_xn`) | `nguon_nhan_su_thu` khi thử | `dongNhanSu` | 8 cột, cùng hình dạng view |
@@ -49,7 +52,15 @@ Quy ước tên: `docs/QUY_UOC.md` mục 3 và 8.
 - `tu_van` (nguoi_tu_van, la_goi_them, tien_goi_them, phan_hoi hai_long|chua_hai_long|khong_tuong_tac từ 0.5.0)
 - `ky_bao_cao` (một dòng một tháng, khoá sổ), `ky_bao_cao_ct` (tiền hưởng từng lịch từng người, chụp lúc khoá sổ)
 
-**Kết quả** (kênh "Đọc KQXN lên app" ghi vào): `phieu_ket_qua` (ma_bn_his, ngay_ket_qua, file_path, da_ky). App này chỉ hiện, không dựng cầu nối LIS.
+**Kết quả** (0.6.0, cầu nối đọc LIS ghi vào qua `ket_qua_nap`, chỉ khoá service gọi được):
+- `nguoi_benh` (ma_bn_his, ho_ten, ngay_sinh, nam_sinh, gioi_tinh): một mã BN của HIS.
+- `nguoi_benh_sdt` (ma_bn_his, so_dien_thoai): cặp SĐT ↔ mã BN, chỉ lấy từ phiếu LIS có SĐT. Phiếu không SĐT chỉ lưu khi mã BN đã có cặp.
+- `phieu_ket_qua` (ma_bn_his, ma_phieu_lis, ngay_ket_qua, lay_mau_luc, duyet_luc, noi_chi_dinh, nguoi_duyet, da_ky): `da_ky` = được hiện cho khách. Tạm bỏ ký số (29/12) nên cầu nối đặt true khi phiếu đã duyệt trên LIS. `file_path` không còn dùng cho phiếu mới.
+- `phieu_ket_qua_ct` (nhom, ma_xn, ten_xn, ket_qua, don_vi, chi_so_binh_thuong, muc thap|cao|bat_thuong): từng chỉ số. LIS sửa kết quả thì nạp lại cùng `ma_phieu_lis`, chỉ số ghi đè.
+- `dm_xn_nhay_cam` (tu_khoa): khớp mã, tên hoặc nhóm xét nghiệm thì không hiện.
+- `otp_phien` (session_id, nguoi, so_dien_thoai): phiên mở bằng OTP. Chỉ phiên này xem được kết quả của các mã BN gắn SĐT đó.
+- `xem_ket_qua_log`: ai xem phiếu nào lúc nào.
+Khách đọc chỉ qua `ket_qua_nguoi_ds()` (danh sách người theo SĐT của phiên) và `ket_qua_mo(ma_bn_his, phieu_ids)` (danh sách phiếu + chi tiết phiếu chọn, tối đa 2).
 
 **Đăng nhập nhân viên** (0.5.0, `docs/DANG_NHAP_NHAN_VIEN.md`): `nhan_vien` thêm `nguon_id`, `ten_khoa_phong`, `nguon_dang_lam`, `dong_bo_luc`; `dm_quyen_nguon` (quyền QLHC → vai XN); `vai_noi_bo` (vai cấp trong app theo người QLHC, có lịch sử); `nguon_nhan_su_thu` (đứng thay view QLHC khi thử, chỉ edge function đọc); `nhan_vien_dong_bo_log`.
 

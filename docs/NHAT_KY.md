@@ -2,6 +2,26 @@
 
 Mới nhất ở trên. Số theo chính.phụ.vá (docs/QUY_UOC.md mục 7). Chưa có bản dùng thật; mọi bản 0.x chỉ chạy trên dữ liệu giả.
 
+## 0.6.0 (29/12/2026)
+
+**Thêm**
+- Thẻ Kết quả cho khách: xem kết quả xét nghiệm lấy từ LIS (anh Linh chốt 29/12). Dữ liệu đi một chiều HIS → LIS → cầu nối → app; app chỉ đọc, không có chỗ nhập hay sửa.
+- Đăng nhập SĐT + mã xác nhận (giữ cơ chế OTP cũ). Chỉ phiên mở bằng mã mới xem được kết quả; phiên đăng nhập bằng ngày sinh phải xác nhận mã ở thẻ Kết quả.
+- Một SĐT gắn nhiều mã BN: hiện danh sách họ tên và năm sinh, khách chọn người. Một người thì vào thẳng phiếu.
+- Mặc định hiện phiếu gần nhất. Nút Lần trước, So sánh lần trước, Các lần (lọc từ ngày đến ngày, chọn 2 lần để so sánh). So sánh khớp theo mã xét nghiệm, ghi tăng/giảm.
+- Tải PDF: app tự dựng phiếu từ số liệu (không in từ LIS), phông Be Vietnam Pro, thư viện jsPDF tự host trong `vendor/`, chỉ tải khi bấm.
+- Xét nghiệm nhạy cảm (danh mục `dm_xn_nhay_cam`, bước đầu: HIV) không hiện, không vào PDF; phiếu chỉ còn xét nghiệm nhạy cảm thì ẩn cả phiếu.
+- Mỗi lần khách mở phiếu ghi `xem_ket_qua_log`.
+- Phím Quay lại về đúng màn con trước đó (trước đây về thẳng đầu thẻ). Áp dụng cho mọi thẻ.
+
+**Đổi**
+- Khách chưa khai hồ sơ (người khám tại viện chỉ xem kết quả): thẻ Kết quả và Hồ sơ. Khách có hồ sơ: thêm thẻ Kết quả.
+- Màn đăng nhập khách: "Đăng ký mới" đổi thành "Mã xác nhận", "Đã đăng ký" đổi thành "Ngày sinh".
+
+**CSDL**: `0.6.0_ket_qua_lis.sql` (bảng `nguoi_benh`, `nguoi_benh_sdt`, `phieu_ket_qua_ct`, `dm_xn_nhay_cam`, `otp_phien`, `xem_ket_qua_log`; `phieu_ket_qua` thêm `ma_phieu_lis`, `lay_mau_luc`, `duyet_luc`, `noi_chi_dinh`, `nguoi_duyet`, `cap_nhat_luc`, `file_path` cho trống; hàm `ket_qua_nguoi_ds`, `ket_qua_mo`, `ket_qua_nap` cho cầu nối). Dữ liệu giả `0.6.0_ket_qua_lis_du_lieu_thu.sql` (SĐT khách thử 0900000001, mã THU-). Bài kiểm `tests/sql/ket_qua_lis.sql`.
+**Edge function**: `otp-xac-nhan`, `dang-nhap-thu`, `_chung/may_chu.ts` ghi phiên OTP vào `otp_phien`.
+**Thứ tự đưa lên**: SQL → edge function → giao diện. Quay lại: chạy mục HOÀN TÁC trong 2 tệp SQL, đưa lại edge function và giao diện 0.5.2.
+
 ## 0.5.2 (21/12/2026)
 
 **Thêm**

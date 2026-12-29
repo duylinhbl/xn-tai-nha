@@ -129,4 +129,18 @@ nav .dem{position:absolute;top:2px;left:50%;margin-left:6px;min-width:17px;paddi
 .dn-doi{text-align:center;margin:12px 0 16px}
 .lk{background:none;box-shadow:none;color:var(--pri);text-decoration:underline;text-underline-offset:3px;font-weight:600;padding:10px 12px}
 .dn>.uk-alert{margin-bottom:12px}
+/* ---- kết quả xét nghiệm (0.6.0) ---- */
+.kq-dau{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}.kq-dau h3{margin:0}
+.kq-nhom{margin:16px 0 4px;font-size:13px;font-weight:700;color:var(--pri2);text-transform:uppercase;letter-spacing:.04em}
+.kq-bang{width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.35}
+.kq-bang th{text-align:left;font-size:12px;font-weight:600;color:var(--mut);padding:6px 6px 6px 0;border-bottom:1px solid var(--line)}
+.kq-bang td{padding:8px 6px 8px 0;border-top:1px solid var(--line);vertical-align:top}.kq-bang tr:first-child td{border-top:0}
+.kq-bang td:first-child{width:46%}.kq-bang td:nth-child(2){white-space:nowrap}
+.kq-bang small{display:block;font-size:12px;color:var(--mut);font-weight:400;white-space:normal}
+.kq-bang td.mut{font-size:13px}.kq-ss td:first-child{width:44%}
+.kq-cao,.kq-thap{color:var(--red)}
+.kq-xu{display:inline;margin-left:6px;font-size:11px;color:var(--mut)}
+.kq-nut{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.kq-nut #cac{grid-column:1/-1}
+.kq-nut button{min-height:44px;padding:10px 8px}.kq-nut button:disabled,.full:disabled{opacity:.45;cursor:default}
+.kq-loc{margin-bottom:12px}
 @media (min-width:900px){main{max-width:820px}}

@@ -10,13 +10,14 @@ import * as KE_TOAN from '../ke_toan/giao_dien.js';
 import * as TU_VAN from '../tu_van/giao_dien.js';
 import * as BAO_CAO from '../bao_cao/giao_dien.js';
 import * as QUAN_TRI from '../quan_tri/giao_dien.js';
+import * as KET_QUA from '../ket_qua/giao_dien.js';
 
 const BAN = window.XN_CAU_HINH.BAN;
-let _luot = 0, _the = null, _dem = 0;
+let _luot = 0, _the = null, _dem = 0, _ngan = [];   // _ngan: các màn con đang mở trong thẻ, theo bước lịch sử
 
 // Mỗi thẻ → hàm vẽ màn của nó
 const MAN = {
-  lich_cua_toi: () => KHACH.veLichCuaToi(), dat_lich: () => KHACH.veDatLich(), ho_so: () => KHACH.veHoSo(),
+  lich_cua_toi: () => KHACH.veLichCuaToi(), dat_lich: () => KHACH.veDatLich(), ho_so: () => KHACH.veHoSo(), ket_qua: () => KET_QUA.veKetQua(),
   viec: () => LICH.veViec(), thu_tien: () => KE_TOAN.veThuTien(), tu_van: () => TU_VAN.veTuVan(),
   bao_cao: () => BAO_CAO.veBaoCao(), quan_tri: () => QUAN_TRI.veQuanTri(), thong_bao: () => veThongBao()
 };
@@ -24,8 +25,8 @@ const MAN = {
 // ---- dịch vụ cho các màn (qua window.XNAPP, xem chung/ung_dung.js) ----
 window.XNAPP = {
   luot: () => _luot,
-  // Vẽ màn con và ghi một bước lịch sử, để phím Back quay về đúng màn trước.
-  moMan(f) { _luot++; history.pushState({ the: _the, con: true }, ''); window.scrollTo(0, 0); return f(); },
+  // Vẽ màn con và ghi một bước lịch sử, để phím Back quay về đúng màn trước (0.6.0: về màn con trước đó, không về thẳng đầu thẻ).
+  moMan(f) { _luot++; _ngan.push(f); history.pushState({ the: _the, con: true, buoc: _ngan.length }, ''); window.scrollTo(0, 0); return f(); },
   quayLai() { history.back(); },
   moThe: ma => moThe(ma),
   moLich: id => window.XNAPP.moMan(() => LICH.veChiTiet(id)),
@@ -34,7 +35,11 @@ window.XNAPP = {
   async napLaiToi() { await NV.napToi(); veDau(); veNav(); },
   baoLoi: (trang, e) => NV.ghiLoi(trang, e)
 };
-window.addEventListener('popstate', () => { _luot++; if (_the) veMan(); });
+window.addEventListener('popstate', e => {
+  _luot++; if (!_the) return;
+  const buoc = e.state && e.state.the === _the && e.state.buoc;
+  if (buoc && _ngan[buoc - 1]) { _ngan.length = buoc; veLai(_ngan[buoc - 1]); } else { _ngan = []; veMan(); }
+});
 
 // ---- dựng khung ----
 function dungKhung() {
@@ -54,14 +59,12 @@ function veNav() {
   $$('#nav button').forEach(b => b.onclick = () => moThe(b.dataset.t));
 }
 function moThe(ma) {
-  _the = ma; _luot++;
+  _the = ma; _luot++; _ngan = [];
   history.replaceState({ the: ma }, '');
   veNav(); window.scrollTo(0, 0); veMan();
 }
-function veMan() {
-  const f = MAN[_the]; if (!f) return;
-  Promise.resolve(f()).catch(e => { NV.ghiLoi(_the, e); if (khung()) khung().innerHTML = baoLoi(e); });
-}
+function veMan() { const f = MAN[_the]; if (f) veLai(f); }
+function veLai(f) { Promise.resolve(f()).catch(e => { NV.ghiLoi(_the, e); if (khung()) khung().innerHTML = baoLoi(e); }); }
 
 // ---- màn đăng nhập ----
 // kieu: 'moi' (khách đăng ký), 'lai' (khách đã đăng ký), 'nv' (nhân viên bệnh viện, tài khoản Quản lý hành chính)
@@ -74,7 +77,7 @@ function veDangNhap(kieu = 'moi', thongDiep = '') {
     ${thongDiep ? `<div class="uk-alert loi" role="alert">${esc(thongDiep)}</div>` : ''}
     <div class="dn-the card">
       ${laNv ? '<h2 class="dn-tieu">Đăng nhập nhân viên</h2>'
-        : `<div class="uk-seg" role="tablist"><button class="${kieu === 'moi' ? 'uk-on' : ''}" data-k="moi">Đăng ký mới</button><button class="${kieu === 'lai' ? 'uk-on' : ''}" data-k="lai">Đã đăng ký</button></div>`}
+        : `<div class="uk-seg" role="tablist"><button class="${kieu === 'moi' ? 'uk-on' : ''}" data-k="moi">Mã xác nhận</button><button class="${kieu === 'lai' ? 'uk-on' : ''}" data-k="lai">Ngày sinh</button></div>`}
       <div id="dn-than"></div>
     </div>
     <p class="dn-doi">${laNv ? '<button class="lk" data-k="moi">Khách hàng đặt lịch xét nghiệm</button>' : '<button class="lk" data-k="nv">Nhân viên bệnh viện đăng nhập</button>'}</p>
@@ -152,7 +155,7 @@ function vaoApp(vuaKiemVai = false) {
   dungKhung(); veDau();
   const dauTrang = document.createElement('div'); dauTrang.id = 'toast'; dauTrang.setAttribute('role', 'status');
   if (!$('#toast')) document.body.append(dauTrang);
-  _the = NV.theDau(); veNav(); veMan();
+  _the = NV.theDau(); _ngan = []; veNav(); veMan();
   // Nút đăng xuất trên đầu trang
   $('.hdr-top').insertAdjacentHTML('beforeend', `<button class="thoat" id="thoat" aria-label="Đăng xuất">${hinh('thoat')}</button>`);
   $('#thoat').onclick = async () => {
