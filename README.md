@@ -25,7 +25,7 @@ python3 -m http.server 8080
 
 rồi vào http://localhost:8080. `config.js` đã trỏ sẵn vào CSDL thử.
 
-Khi `che_do_thu = '1'` (bảng `cau_hinh_he_thong`) màn đăng nhập có nút vào thử theo vai trò, và OTP dùng kênh giả (mã luôn hiện trên màn hình). Khách thử có sẵn: SĐT 0900000001, ngày sinh 15/03/1985.
+Khi `che_do_thu = '1'` (bảng `cau_hinh_he_thong`) màn đăng nhập có nút vào thử theo vai trò, và OTP dùng kênh giả (mã luôn hiện trên màn hình). Khách thử có sẵn: SĐT 0900000001.
 
 Nhân viên thử (đăng nhập nhân viên, "QLHC giả" trên chính máy chủ XN): SĐT 0911000001–0911000010, mật khẩu XnThu@2026; ai vào được, ai bị từ chối xem `docs/DANG_NHAP_NHAN_VIEN.md` mục 4.
 

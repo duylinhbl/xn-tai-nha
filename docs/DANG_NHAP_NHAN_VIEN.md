@@ -1,6 +1,6 @@
 # Đăng nhập nhân viên bằng tài khoản Quản lý hành chính (bản 0.5.0)
 
-Nhân viên bệnh viện vào app XN bằng đúng số điện thoại và mật khẩu của phần mềm Quản lý hành chính (QLHC). QLHC giữ danh sách nhân sự, mật khẩu và 4 vai XN (QLHC 2.10.0); app XN cấp thêm vai nhận mẫu, bác sĩ, quản trị. Khách hàng vẫn đăng nhập bằng OTP / ngày sinh như cũ.
+Nhân viên bệnh viện vào app XN bằng đúng số điện thoại và mật khẩu của phần mềm Quản lý hành chính (QLHC). QLHC giữ danh sách nhân sự, mật khẩu và 4 vai XN (QLHC 2.10.0); app XN cấp thêm vai nhận mẫu, bác sĩ, quản trị. Khách hàng đăng nhập bằng SĐT + OTP, máy quen vào lại không cần OTP (0.6.1).
 
 ## 1. Luồng
 
