@@ -2,6 +2,21 @@
 
 Mới nhất ở trên. Số theo chính.phụ.vá (docs/QUY_UOC.md mục 7). Chưa có bản dùng thật; mọi bản 0.x chỉ chạy trên dữ liệu giả.
 
+## 0.6.2 (30/12/2026)
+
+**Đổi (anh Linh yêu cầu 30/12)**
+- PDF kết quả dựng lại theo mẫu phiếu bệnh viện: logo, "CÔNG TY TNHH MTV CAO SU DẦU TIẾNG / BV ĐA KHOA CAO SU DẦU TIẾNG", địa chỉ, điện thoại; mã vạch Code 128 của số phiếu LIS góc phải; tiêu đề PHIẾU KẾT QUẢ XÉT NGHIỆM; thông tin người bệnh hai cột (tên in hoa); bảng kẻ ô Tên xét nghiệm, Kết quả, Đơn vị, Chỉ số bình thường, chia nhóm; chỉ số ngoài ngưỡng in đậm đỏ có ↑↓; giờ lấy mẫu, giờ duyệt; ngày và NGƯỜI DUYỆT KẾT QUẢ bên phải; logo mờ giữa trang; số trang. Phiếu dài sang trang thì lặp đầu bảng.
+- Phông PDF đổi sang Liberation Serif (cùng khổ Times New Roman của phiếu bệnh viện), bỏ Be Vietnam Pro trong `vendor/`.
+- Câu chữ: bỏ dòng gợi ý và chữ thừa (màn trống "Không có", bỏ "(không bắt buộc)", bỏ dòng "Tài khoản Quản lý hành chính" ở đăng nhập nhân viên, "Bệnh viện đa khoa Cao su Dầu Tiếng"); câu báo lỗi của máy chủ và edge function viết ngắn, bỏ "anh/chị", "đề nghị", "vui lòng".
+
+**Thêm**
+- Báo khách có kết quả mới: 10 phút một lần máy chủ quét phiếu mới được hiện, gửi vào Thông báo của tài khoản khách có SĐT gắn với mã BN (kể cả mã cùng CCCD). Chỉ báo phiếu có kết quả trong 7 ngày; phiếu cũ của mã mới gắn SĐT chỉ đánh dấu. Bấm thông báo mở thẻ Kết quả.
+- Khách chưa khai hồ sơ có thêm thẻ Thông báo.
+
+**CSDL**: `0.6.2_cau_chu_ngan.sql` (thay câu báo lỗi trong 15 hàm, không đổi nghiệp vụ), `0.6.2_bao_ket_qua_moi.sql` (`phieu_ket_qua.da_bao_luc`, `thong_bao.phieu_ket_qua_id`, hàm `khach_theo_sdt`, `ket_qua_bao_moi`, hẹn giờ pg_cron `xn_ket_qua_bao_moi`, viết lại `thong_bao_ds`). Bài kiểm `ket_qua_lis.sql` thêm nhóm 10; `tu_van_goi_lai.sql` theo câu mới.
+**Edge function**: chỉ đổi câu báo lỗi (`_chung/may_chu.ts`, `_chung/nhan_vien.ts`, `otp-gui`, `otp-xac-nhan`, `dang-nhap-khach`, `dang-nhap-nhan-vien`, `nhan-su-ds`).
+**Thứ tự đưa lên**: SQL → edge function → giao diện. Quay lại: mục HOÀN TÁC trong 2 tệp SQL 0.6.2 (hoặc bản lưu `/srv/xn/.cu/`), edge function và giao diện 0.6.1.
+
 ## 0.6.1 (29/12/2026)
 
 **Đổi (anh Linh chốt 29/12)**

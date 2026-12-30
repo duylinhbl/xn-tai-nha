@@ -11,12 +11,12 @@ phucVu(async (_than, req) => {
   if (error || !nguoi.user) return traLoi_loi("Chưa đăng nhập", 401);
   const { data: laQt } = await quanTri.from("nhan_vien_vai_tro").select("nhan_vien_id, nhan_vien!inner(hoat_dong)")
     .eq("nhan_vien_id", nguoi.user.id).eq("vai_tro", "quan_tri").eq("nhan_vien.hoat_dong", true).maybeSingle();
-  if (!laQt) return traLoi_loi("Chỉ quản trị app xem được danh sách nhân sự", 403);
+  if (!laQt) return traLoi_loi("Không có quyền", 403);
 
   let nguon;
   try { nguon = chonNguonNhanSu(quanTri, await docCauHinh(quanTri)); }
   catch (e) {
-    if (e instanceof LoiCauHinh) { console.error(e.message); return traLoi_loi("Chưa nối được danh sách nhân sự Quản lý hành chính. Đề nghị báo quản trị máy chủ.", 503); }
+    if (e instanceof LoiCauHinh) { console.error(e.message); return traLoi_loi("Chưa nối được nhân sự QLHC", 503); }
     throw e;
   }
   const [nhanSu, vai, taiKhoan] = await Promise.all([

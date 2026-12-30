@@ -22,7 +22,7 @@ export async function veBaoCao() {
       ${bc.tong_hop.map(x => `<tr><td>${esc(x.ho_ten || 'Bệnh viện')}</td><td>${nhan(VAI_BAO_CAO, x.vai)}</td><td class="n">${x.so_lich}</td><td class="n">${tien(x.so_tien)}</td></tr>`).join('')}</tbody></table></div>` : trong('Chưa có số liệu tháng này')}
     ${bc.chi_tiet.length ? `<details class="card"><summary>Chi tiết từng lịch (${bc.chi_tiet.length} dòng)</summary><div class="uk-tablewrap"><table class="uk-table"><thead><tr><th>Mã lịch</th><th>Tiền XN</th><th>Phí tại nhà</th><th>Người</th><th>Vai</th><th>Được hưởng</th></tr></thead><tbody>
       ${bc.chi_tiet.map(x => `<tr><td>${esc(x.ma_lich)}</td><td class="n">${tien(x.tien_xet_nghiem)}</td><td class="n">${tien(x.tien_phu_thu)}</td><td>${esc(x.ho_ten || 'Bệnh viện')}</td><td>${nhan(VAI_BAO_CAO, x.vai)}</td><td class="n">${tien(x.so_tien)}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
-    ${NV.khoaDuoc(bc, _thang) ? '<button class="full" id="khoa">Khoá kỳ báo cáo tháng này</button>' : ''}`;
+    ${NV.khoaDuoc(bc, _thang) ? '<button class="full" id="khoa">Khoá kỳ</button>' : ''}`;
   if ($('#khoa')) $('#khoa').onclick = async () => {
     if (!(await hop({ tieu: 'Khoá kỳ tháng ' + thangVN(_thang) + '?', nut: 'Khoá kỳ' }))) return;
     try { await choNut($('#khoa'), () => NV.khoa(_thang)); toast('Đã khoá'); veBaoCao(); } catch (e) { toast(e.message); }

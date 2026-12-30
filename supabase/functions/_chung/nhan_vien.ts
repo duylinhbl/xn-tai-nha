@@ -41,7 +41,7 @@ export async function emailCuaTaiKhoan(quanTri: SupabaseClient, id: string): Pro
 }
 
 export const CAU_TU_CHOI: Record<string, string> = {
-  chua_cap_vai: "Tài khoản chưa được cấp vai trong app Xét nghiệm tại nhà. Đề nghị liên hệ quản trị app hoặc Phòng Tổ chức Hành chính.",
-  nghi_viec: "Tài khoản đã ngừng hoạt động trên phần mềm Quản lý hành chính.",
-  khong_tim_thay: "Không tìm thấy tài khoản trên phần mềm Quản lý hành chính. Đề nghị liên hệ Phòng Tổ chức Hành chính.",
+  chua_cap_vai: "Tài khoản chưa được cấp vai",
+  nghi_viec: "Tài khoản đã ngừng hoạt động",
+  khong_tim_thay: "Không có tài khoản trên QLHC",
 };

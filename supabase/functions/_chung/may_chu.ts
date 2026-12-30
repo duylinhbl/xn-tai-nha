@@ -25,7 +25,7 @@ export function phucVu(xuLy: (than: Record<string, unknown>, req: Request) => Pr
       return await xuLy(than, req);
     } catch (e) {
       console.error(e);
-      return traLoi_loi("Máy chủ gặp lỗi, anh/chị thử lại sau", 500);
+      return traLoi_loi("Máy chủ lỗi, thử lại sau", 500);
     }
   });
 }

@@ -27,7 +27,7 @@ export async function veQuanTri() {
     ${ds.map(d => `<tr class="${d.hoat_dong ? '' : 'tat'}" data-dv="${d.id}"><td>${esc(d.ma_his)}</td><td>${esc(d.ten)}</td><td>${nhan(NHOM_DV, d.nhom)}</td><td class="n">${tien(d.don_gia)}</td><td class="n">${tien(d.gia)}</td><td>${d.hoat_dong ? '' : '<span class="tag">Tắt</span>'}</td></tr>`).join('')}</tbody></table></div>
     ${lsGia.length ? `<details class="card nk"><summary>Lịch sử giá (${lsGia.length})</summary><ol>${lsGia.map(g => `<li>${esc(g.ma_his)}: ${g.gia_cu == null ? '' : tien(g.gia_cu) + ' → '}${tien(g.gia_moi)} · ${g.nguon === 'nap_his' ? 'HIS' : 'Sửa tay'} · ${gioVN(g.luc)}</li>`).join('')}</ol></details>` : ''}
     <div class="muc"><b>Lỗi app gần đây</b><span>${loi.length}</span></div>
-    ${loi.length ? '<div class="ds">' + loi.map(x => `<div class="vr"><i></i><div class="n"><h3>${esc(x.thong_diep)}</h3><span class="mut">${esc(x.trang || '')} · ${gioVN(x.luc)}</span></div></div>`).join('') + '</div>' : '<div class="ds"><div class="ds-trong">Chưa có lỗi nào.</div></div>'}`;
+    ${loi.length ? '<div class="ds">' + loi.map(x => `<div class="vr"><i></i><div class="n"><h3>${esc(x.thong_diep)}</h3><span class="mut">${esc(x.trang || '')} · ${gioVN(x.luc)}</span></div></div>`).join('') + '</div>' : '<div class="ds"><div class="ds-trong">Không có</div></div>'}`;
   $('#them').onclick = () => suaDv(null);
   $('#nap-his').onclick = () => $('#tep-his').click();
   $('#tep-his').onchange = ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) napHis(f); };

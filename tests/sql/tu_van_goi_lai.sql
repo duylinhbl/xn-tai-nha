@@ -40,7 +40,7 @@ begin
   if not exists (select 1 from tu_van where id = v_tv and trang_thai = 'cho_goi' and hinh_thuc = 'video' and cau_hoi like 'Đường huyết%' and la_khach_chon) then raise exception '1e. ca lưu sai'; end if;
   if not exists (select 1 from thong_bao where nguoi_nhan = v_bs1 and tu_van_id = v_tv) or exists (select 1 from thong_bao where nguoi_nhan = v_bs2 and tu_van_id = v_tv) then raise exception '1f. báo sai bác sĩ'; end if;
   begin perform tu_van_yeu_cau(v_lich, false, null); v_loi := null; exception when others then v_loi := sqlerrm; end;
-  if v_loi not like 'Anh/chị đang có một yêu cầu%' then raise exception '1g. nhờ chồng ca: %', v_loi; end if;
+  if v_loi not like 'Đang có yêu cầu chờ bác sĩ%' then raise exception '1g. nhờ chồng ca: %', v_loi; end if;
   if (lich_dat_mo(v_lich)->'tu_van'->0->>'cau_hoi') is null then raise exception '1h. khách không thấy câu hỏi của mình'; end if;
   execute dat_ai using v_bs2;
   if jsonb_array_length(tu_van_ds()) <> 0 then raise exception '1i. BS Hai thấy ca của BS Một'; end if;
@@ -124,7 +124,7 @@ begin
   if (r->>'bao_bac_si')::int <> 0 or (r->>'bao_to_truong')::int <> 0 then raise exception '5d. báo lặp: %', r; end if;
   execute dat_ai using v_bs1;
   begin perform tu_van_nhan_ca(v_tv2); v_loi := null; exception when others then v_loi := sqlerrm; end;
-  if v_loi not like 'Anh/chị đã tư vấn lịch này%' then raise exception '5e. bác sĩ cũ nhận ca gọi thêm: %', v_loi; end if;
+  if v_loi not like 'Đã tư vấn lịch này%' then raise exception '5e. bác sĩ cũ nhận ca gọi thêm: %', v_loi; end if;
   begin perform tu_van_chuyen(v_tv2, v_bs3); v_loi := null; exception when others then v_loi := sqlerrm; end;
   if v_loi is null then raise exception '5f. bác sĩ chuyển được ca'; end if;
   execute dat_ai using v_tt;

@@ -50,7 +50,6 @@ export function mucChiSo(c) {
   return null;
 }
 export const KY_HIEU_MUC = { cao: '↑', thap: '↓', bat_thuong: '*' };
-const CHU_MUC_PDF = { cao: 'Cao', thap: 'Thấp', bat_thuong: 'Bất thường' };   // phông PDF không có mũi tên
 
 // Gom chỉ số theo nhóm, giữ thứ tự LIS trả về: [{ nhom, ds[] }]
 export function nhomChiSo(chiSo) {
@@ -101,22 +100,49 @@ export function tenTepPdf(nguoi, phieu) {
   const ten = khongDau(nguoi.ho_ten).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'KQ';
   return `KQXN_${ten}_${String(phieu.ngay_ket_qua || '').replace(/-/g, '')}.pdf`;
 }
-// Nội dung phiếu in: đầu phiếu, thông tin người, từng nhóm chỉ số. Lớp giao diện chỉ việc vẽ.
+// Nội dung phiếu in theo mẫu phiếu bệnh viện: đầu phiếu, mã vạch số phiếu, thông tin người, bảng chỉ số, giờ, người duyệt.
+const ngayChu = ts => {                     // "09h40 ngày 12 tháng 06 năm 2026" như mẫu phiếu bệnh viện; chỉ có ngày thì bỏ giờ
+  if (!ts) return '';
+  const coGio = String(ts).length > 10;
+  const d = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date(coGio ? ts : ts + 'T12:00:00+07:00'));
+  const g = k => d.find(x => x.type === k).value;
+  return (coGio ? `${g('hour')}h${g('minute')} ` : '') + `ngày ${g('day')} tháng ${g('month')} năm ${g('year')}`;
+};
 export function noiDungPdf(nguoi, phieu, inLuc = new Date()) {
   const gioi = { nam: 'Nam', nu: 'Nữ' }[nguoi.gioi_tinh] || '';
   return {
-    donVi: 'BỆNH VIỆN ĐA KHOA CAO SU DẦU TIẾNG',
-    diaChi: '228 Hùng Vương, xã Dầu Tiếng, TP. Hồ Chí Minh · 0274.3561.375',
+    dauTrai: ['CÔNG TY TNHH MTV CAO SU DẦU TIẾNG', 'BV ĐA KHOA CAO SU DẦU TIẾNG'],
+    diaChi: ['228 Hùng Vương, xã Dầu Tiếng, TP. Hồ Chí Minh', 'ĐT: 0274.3561.375 – 0274.3521.688'],
+    maVach: phieu.ma_phieu_lis || '',
     tieuDe: 'PHIẾU KẾT QUẢ XÉT NGHIỆM',
     thongTin: [
-      ['Họ tên', nguoi.ho_ten || ''], ['Ngày sinh', nguoi.ngay_sinh ? ngayVN(nguoi.ngay_sinh) : String(nguoi.nam_sinh || '')],
-      ['Giới tính', gioi], ['Nơi chỉ định', phieu.noi_chi_dinh || ''],
-      ['Lấy mẫu', gioDu(phieu.lay_mau_luc)], ['Ngày kết quả', ngayVN(phieu.ngay_ket_qua)],
-      ['Số phiếu', phieu.ma_phieu_lis || ''], ['Người duyệt', phieu.nguoi_duyet || '']
+      ['Họ tên', String(nguoi.ho_ten || '').toUpperCase()], ['Giới tính', gioi],
+      nguoi.ngay_sinh ? ['Ngày sinh', ngayVN(nguoi.ngay_sinh)] : ['Năm sinh', String(nguoi.nam_sinh || '')], ['Mã BN', nguoi.ma_bn_his || ''],
+      ['Khoa chỉ định', phieu.noi_chi_dinh || ''], ['Số phiếu', phieu.ma_phieu_lis || '']
     ].filter(x => x[1]),
-    cot: ['Xét nghiệm', 'Kết quả', 'Đơn vị', 'Chỉ số bình thường'],
-    nhom: nhomChiSo(phieu.chi_so).map(g => ({ nhom: g.nhom, dong: g.ds.map(c => ({
-      o: [c.ten_xn || '', (c.ket_qua ?? '') + (c.muc ? '  ' + CHU_MUC_PDF[c.muc] : ''), c.don_vi || '', c.chi_so_binh_thuong || ''], la_bat_thuong: !!c.muc })) })),
-    chanTrang: 'Bản in từ app Xét nghiệm tại nhà lúc ' + gioDu(inLuc.toISOString()) + '. Kết quả gốc lưu tại Bệnh viện.'
+    cot: ['TÊN XÉT NGHIỆM', 'KẾT QUẢ', 'ĐƠN VỊ', 'CHỈ SỐ BÌNH THƯỜNG'],
+    nhom: nhomChiSo(phieu.chi_so).map(g => ({ nhom: g.nhom, dong: g.ds.map(c => {
+      const m = mucChiSo(c);
+      return { o: [c.ten_xn || '', (c.ket_qua ?? '') + (m ? ' ' + KY_HIEU_MUC[m] : ''), c.don_vi || '', c.chi_so_binh_thuong || ''], la_bat_thuong: !!m };
+    }) })),
+    thoiGian: [['Thời gian lấy mẫu', gioDu(phieu.lay_mau_luc)], ['Thời gian duyệt', gioDu(phieu.duyet_luc)]].filter(x => x[1]),
+    ky: { ngay: ngayChu(phieu.duyet_luc || phieu.ngay_ket_qua), chucDanh: 'NGƯỜI DUYỆT KẾT QUẢ', ten: phieu.nguoi_duyet || '' },
+    chanTrang: 'In từ app Xét nghiệm tại nhà lúc ' + gioDu(inLuc.toISOString())
   };
+}
+
+// Mã vạch Code 128 (bộ B) cho số phiếu: trả dãy độ rộng vạch/khoảng xen kẽ, bắt đầu bằng vạch. Chỉ nhận ký tự ASCII 32–126.
+const C128 = ('212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 '
+  + '221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 '
+  + '231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 '
+  + '314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 '
+  + '111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 '
+  + '114131 311141 411131 211412 211214 211232 2331112').split(' ');
+export function maVach128(chu) {
+  const s = String(chu || '');
+  if (!s || /[^\x20-\x7e]/.test(s)) return [];
+  const ma = [104, ...[...s].map(c => c.charCodeAt(0) - 32)];
+  const kiem = ma.reduce((t, v, i) => t + v * (i || 1), 0) % 103;
+  return [...ma, kiem, 106].flatMap(v => [...C128[v]].map(Number));
 }

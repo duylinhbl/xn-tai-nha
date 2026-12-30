@@ -55,7 +55,7 @@ Quy ước tên: `docs/QUY_UOC.md` mục 3 và 8.
 **Kết quả** (0.6.0, cầu nối đọc LIS ghi vào qua `ket_qua_nap`, chỉ khoá service gọi được):
 - `nguoi_benh` (ma_bn_his, ho_ten, ngay_sinh, nam_sinh, gioi_tinh, so_cccd): một mã BN của HIS. Các mã cùng `so_cccd` (cột cmt của LIS) là một người.
 - `nguoi_benh_sdt` (ma_bn_his, so_dien_thoai): cặp SĐT ↔ mã BN, chỉ lấy từ phiếu LIS có SĐT. Phiếu không SĐT chỉ lưu khi mã BN đã có cặp hoặc CCCD trùng mã đã có cặp.
-- `phieu_ket_qua` (ma_bn_his, ma_phieu_lis, ngay_ket_qua, lay_mau_luc, duyet_luc, noi_chi_dinh, nguoi_duyet, da_ky): `da_ky` = được hiện cho khách. Tạm bỏ ký số (29/12) nên cầu nối đặt true khi phiếu đã duyệt trên LIS. `file_path` không còn dùng cho phiếu mới.
+- `phieu_ket_qua` (ma_bn_his, ma_phieu_lis, ngay_ket_qua, lay_mau_luc, duyet_luc, noi_chi_dinh, nguoi_duyet, da_ky): `da_ky` = được hiện cho khách. Tạm bỏ ký số (29/12) nên cầu nối đặt true khi phiếu đã duyệt trên LIS. `file_path` không còn dùng cho phiếu mới. `da_bao_luc` (0.6.2): lúc đã báo khách có kết quả mới; hàm hẹn giờ `ket_qua_bao_moi()` 10 phút một lần gửi `thong_bao` (cột `phieu_ket_qua_id`) cho tài khoản khách tìm qua `khach_theo_sdt(sdt)`.
 - `phieu_ket_qua_ct` (nhom, ma_xn, ten_xn, ket_qua, don_vi, chi_so_binh_thuong, muc thap|cao|bat_thuong): từng chỉ số. LIS sửa kết quả thì nạp lại cùng `ma_phieu_lis`, chỉ số ghi đè.
 - `dm_xn_nhay_cam` (tu_khoa): khớp mã, tên hoặc nhóm xét nghiệm thì không hiện.
 - `may_tin_cay` (so_dien_thoai, ma_bam, tao_luc, dung_luc): máy đã nhập đúng OTP (0.6.1). Vào lại bằng SĐT + mã máy, 180 ngày không dùng thì hết hạn. Chỉ edge function đụng tới. (`otp_phien` của 0.6.0 đã bỏ.)

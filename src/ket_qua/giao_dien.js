@@ -57,7 +57,7 @@ async function veNguoi(maBnHis, phieuId = null) {
   }
   if (r.phieuDs.length > 1) $('#cac').onclick = () => mo(() => veCacLan(maBnHis, n, r.phieuDs));
   $('#pdf').onclick = () => choNut($('#pdf'), async () => {
-    try { await taiPdf(n, p); } catch (e) { toast(e.message || 'Không tạo được PDF'); A().baoLoi('ket_qua_pdf', e); }
+    try { await taiPdf({ ...n, ma_bn_his: n.ma_bn_his || maBnHis }, p); } catch (e) { toast(e.message || 'Không tạo được PDF'); A().baoLoi('ket_qua_pdf', e); }
   });
 }
 
@@ -100,64 +100,107 @@ async function veSoSanh(maBnHis, ids) {
       </tbody></table>`).join('')}</div>`;
 }
 
-// ---- PDF: tải thư viện và phông chữ khi bấm lần đầu (không tải sẵn khi mở app) ----
+// ---- PDF: tải thư viện, phông chữ, logo khi bấm lần đầu (không tải sẵn khi mở app) ----
 let _pdfSan = null;
 function napThuVienPdf() {
   if (_pdfSan) return _pdfSan;
-  const docPhong = ten => fetch(`vendor/${ten}`).then(x => { if (!x.ok) throw new Error('Không tải được phông chữ'); return x.arrayBuffer(); })
+  const docTep = ten => fetch(`vendor/${ten}?v=${window.XN_CAU_HINH.BAN}`).then(x => { if (!x.ok) throw new Error('Không tải được tệp in'); return x.arrayBuffer(); })
     .then(b => { let s = ''; const u = new Uint8Array(b); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); });
   const napJs = new Promise((xong, hong) => {
     if (window.jspdf) return xong();
     const t = document.createElement('script'); t.src = 'vendor/jspdf.umd.min.js?v=' + window.XN_CAU_HINH.BAN;
     t.onload = () => xong(); t.onerror = () => hong(new Error('Không tải được bộ tạo PDF')); document.head.append(t);
   });
-  _pdfSan = Promise.all([napJs, docPhong('be-vietnam-pro-400.ttf'), docPhong('be-vietnam-pro-700.ttf')]).catch(e => { _pdfSan = null; throw e; });
+  _pdfSan = Promise.all([napJs, docTep('liberation-serif-regular.ttf'), docTep('liberation-serif-bold.ttf'), docTep('liberation-serif-italic.ttf'), docTep('logo-phieu.jpg')])
+    .catch(e => { _pdfSan = null; throw e; });
   return _pdfSan;
 }
+// Vẽ phiếu theo mẫu phiếu bệnh viện (A4, phông Times): logo và tên đơn vị bên trái, mã vạch số phiếu bên phải, bảng kẻ ô.
 async function taiPdf(nguoi, phieu) {
-  const [, thuong, dam] = await napThuVienPdf();
+  const [, thuong, dam, nghieng, logo] = await napThuVienPdf();
   const nd = NV.noiDungPdf(nguoi, phieu);
   const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
-  doc.addFileToVFS('bvp-400.ttf', thuong); doc.addFont('bvp-400.ttf', 'BVP', 'normal');
-  doc.addFileToVFS('bvp-700.ttf', dam); doc.addFont('bvp-700.ttf', 'BVP', 'bold');
-  const XANH = [31, 91, 40], DO = [154, 51, 36], DEN = [33, 33, 33], XAM = [100, 110, 105];
-  const L = 15, R = 195, COT = [L, 92, 126, 150], RONG = [75, 32, 22, 45];
-  let y = 16;
-  const chu = (s, x, yy, { co = 10, dam: d = false, mau = DEN, canh = 'left', rong = 0 } = {}) => {
-    doc.setFont('BVP', d ? 'bold' : 'normal'); doc.setFontSize(co); doc.setTextColor(...mau);
+  [['ls-r.ttf', thuong, 'normal'], ['ls-b.ttf', dam, 'bold'], ['ls-i.ttf', nghieng, 'italic']].forEach(([t, d, k]) => { doc.addFileToVFS(t, d); doc.addFont(t, 'LS', k); });
+  const XANH = [31, 91, 40], NEN = [232, 243, 234], DO = [176, 32, 32], DEN = [20, 20, 20], XAM = [90, 90, 90], KE = [150, 150, 150];
+  const L = 15, R = 195, DAY = 280;
+  const COT = [L, 97, 127, 152], RONG = [82, 30, 25, 43];          // tên XN | kết quả | đơn vị | chỉ số bình thường
+  const anh = 'data:image/jpeg;base64,' + logo;
+  const chu = (s, x, yy, { co = 11, kieu = 'normal', mau = DEN, canh = 'left', rong = 0 } = {}) => {
+    doc.setFont('LS', kieu); doc.setFontSize(co); doc.setTextColor(...mau);
     const dong = rong ? doc.splitTextToSize(String(s), rong) : [String(s)];
     doc.text(dong, x, yy, { align: canh }); return dong.length;
   };
-  const sangTrang = can => { if (y + can > 282) { doc.addPage(); y = 16; } };
-  chu(nd.donVi, L, y, { co: 11, dam: true, mau: XANH }); y += 5;
-  chu(nd.diaChi, L, y, { co: 8.5, mau: XAM }); y += 9;
-  chu(nd.tieuDe, 105, y, { co: 15, dam: true, mau: XANH, canh: 'center' }); y += 9;
+  const nenMo = () => {                                              // logo mờ giữa trang
+    doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: 0.06 }));
+    doc.addImage(anh, 'JPEG', 105 - 32, 110, 64, 152); doc.restoreGraphicsState();
+  };
+  let y;
+  const dauBang = () => {
+    doc.setFillColor(...NEN); doc.setDrawColor(...KE); doc.setLineWidth(0.2);
+    doc.rect(L, y, R - L, 8, 'FD');
+    nd.cot.forEach((c, i) => chu(c, COT[i] + (i ? RONG[i] / 2 : 2), y + 5.4, { co: 10, kieu: 'bold', mau: XANH, canh: i ? 'center' : 'left' }));
+    [1, 2, 3].forEach(i => doc.line(COT[i], y, COT[i], y + 8));
+    y += 8;
+  };
+  const trangMoi = () => { doc.addPage(); nenMo(); y = 15; dauBang(); };
+  // đầu phiếu
+  nenMo();
+  doc.addImage(anh, 'JPEG', L, 10, 9.3, 22);
+  chu(nd.dauTrai[0], L + 13, 15, { co: 11 });
+  chu(nd.dauTrai[1], L + 13, 21, { co: 13, kieu: 'bold', mau: XANH });
+  chu(nd.diaChi[0], L + 13, 26.5, { co: 9.5, kieu: 'italic', mau: XAM });
+  chu(nd.diaChi[1], L + 13, 31, { co: 9.5, kieu: 'italic', mau: XAM });
+  const vach = NV.maVach128(nd.maVach);
+  if (vach.length) {
+    const w = 0.27, rongVach = vach.reduce((t, v) => t + v, 0) * w; let x = R - rongVach;
+    doc.setFillColor(...DEN);
+    vach.forEach((v, i) => { if (i % 2 === 0) doc.rect(x, 11, v * w, 11, 'F'); x += v * w; });
+    chu(nd.maVach, R - rongVach / 2, 26, { co: 10, canh: 'center' });
+  }
+  y = 44;
+  chu(nd.tieuDe, 105, y, { co: 17, kieu: 'bold', mau: XANH, canh: 'center' }); y += 10;
   for (let i = 0; i < nd.thongTin.length; i += 2) {
     [nd.thongTin[i], nd.thongTin[i + 1]].forEach((tt, j) => {
       if (!tt) return;
-      const x = j ? 108 : L;
-      chu(tt[0] + ':', x, y, { co: 9.5, mau: XAM }); chu(tt[1], x + 27, y, { co: 9.5, dam: tt[0] === 'Họ tên', rong: 58 });
+      const x = j ? 125 : L;
+      chu(tt[0] + ':', x, y, { co: 11 });
+      chu(tt[1], x + (j ? 22 : 27), y, { co: 11, kieu: 'bold', rong: j ? 48 : 80 });
     });
-    y += 5.5;
+    y += 6.5;
   }
-  y += 2;
-  doc.setDrawColor(...XANH); doc.setLineWidth(0.4); doc.line(L, y, R, y); y += 5;
-  nd.cot.forEach((c, i) => chu(c, COT[i], y, { co: 9, dam: true, mau: XANH })); y += 2;
-  doc.setLineWidth(0.2); doc.line(L, y, R, y); y += 5;
+  y += 3;
+  dauBang();
+  // bảng chỉ số
+  doc.setDrawColor(...KE); doc.setLineWidth(0.2);
   for (const g of nd.nhom) {
-    sangTrang(12);
-    chu(g.nhom, L, y, { co: 9.5, dam: true, mau: XANH }); y += 5;
+    if (y + 15 > DAY) trangMoi();
+    doc.rect(L, y, R - L, 7); chu(g.nhom.toUpperCase(), L + 2, y + 4.9, { co: 10.5, kieu: 'bold', mau: XANH }); y += 7;
     for (const d of g.dong) {
-      const so = Math.max(...d.o.map((v, i) => doc.setFontSize(9.5).splitTextToSize(String(v), RONG[i] - 2).length));
-      sangTrang(so * 4.4 + 1.5);
-      d.o.forEach((v, i) => chu(v, COT[i], y, { co: 9.5, dam: i === 1, mau: i === 1 && d.la_bat_thuong ? DO : DEN, rong: RONG[i] - 2 }));
-      y += so * 4.4 + 1.6;
+      doc.setFont('LS', 'normal'); doc.setFontSize(11);
+      const so = Math.max(...d.o.map((v, i) => doc.splitTextToSize(String(v), RONG[i] - 4).length));
+      const cao = so * 4.6 + 2.6;
+      if (y + cao > DAY) trangMoi();
+      doc.rect(L, y, R - L, cao); [1, 2, 3].forEach(i => doc.line(COT[i], y, COT[i], y + cao));
+      d.o.forEach((v, i) => chu(v, i ? COT[i] + RONG[i] / 2 : COT[i] + 2, y + 4.8, {
+        co: 11, kieu: i === 1 && d.la_bat_thuong ? 'bold' : 'normal', mau: i === 1 && d.la_bat_thuong ? DO : DEN, canh: i ? 'center' : 'left', rong: RONG[i] - 4 }));
+      y += cao;
     }
-    y += 1.5;
   }
-  sangTrang(14);
-  doc.setDrawColor(...XANH); doc.line(L, y, R, y); y += 5;
-  chu(nd.chanTrang, L, y, { co: 8.5, mau: XAM, rong: R - L });
+  // giờ và người duyệt
+  if (y + 42 > DAY) { doc.addPage(); nenMo(); y = 15; }
+  y += 8;
+  nd.thoiGian.forEach((t, i) => { chu(t[0] + ':', L, y + i * 6.5, { co: 11 }); chu(t[1], L + 38, y + i * 6.5, { co: 11, kieu: 'italic' }); });
+  const xk = 160;
+  if (nd.ky.ngay) chu(nd.ky.ngay, xk, y, { co: 11, kieu: 'italic', canh: 'center' });
+  chu(nd.ky.chucDanh, xk, y + 6.5, { co: 11, kieu: 'bold', canh: 'center' });
+  if (nd.ky.ten) chu(nd.ky.ten, xk, y + 28, { co: 11, kieu: 'bold', canh: 'center' });
+  // chân trang mỗi trang
+  const tong = doc.getNumberOfPages();
+  for (let t = 1; t <= tong; t++) {
+    doc.setPage(t); doc.setDrawColor(...KE); doc.line(L, 287, R, 287);
+    chu(nd.chanTrang, L, 291.5, { co: 8.5, kieu: 'italic', mau: XAM });
+    chu(`${t}/${tong}`, R, 291.5, { co: 8.5, mau: XAM, canh: 'right' });
+  }
   const ten = NV.tenTepPdf(nguoi, phieu);
   const tep = new File([doc.output('blob')], ten, { type: 'application/pdf' });
   const laIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

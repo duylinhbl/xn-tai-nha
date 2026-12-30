@@ -73,7 +73,7 @@ function veDangNhap(kieu = 'khach', thongDiep = '') {
   const laNv = kieu === 'nv';
   try { localStorage.setItem(KHOA_KIEU, laNv ? 'nv' : 'khach'); } catch (_) { /* trình duyệt chặn lưu thì thôi */ }
   $('#app').innerHTML = `<div class="dn">
-    <div class="dn-dau"><img src="logo.png" alt="" width="64" height="64"><h1>Xét nghiệm tại nhà</h1><p>Bệnh viện Đa khoa Cao su Dầu Tiếng</p></div>
+    <div class="dn-dau"><img src="logo.png" alt="" width="64" height="64"><h1>Xét nghiệm tại nhà</h1><p>Bệnh viện đa khoa Cao su Dầu Tiếng</p></div>
     ${thongDiep ? `<div class="uk-alert loi" role="alert">${esc(thongDiep)}</div>` : ''}
     <div class="dn-the card">
       <h2 class="dn-tieu">${laNv ? 'Đăng nhập nhân viên' : 'Đăng nhập'}</h2>
@@ -92,7 +92,6 @@ function veDangNhap(kieu = 'khach', thongDiep = '') {
 function veDangNhapNhanVien() {
   $('#dn-than').innerHTML = `<form id="f4"><label>Số điện thoại<input name="sdt" type="tel" inputmode="tel" autocomplete="username" placeholder="09xx xxx xxx" required></label>
     <label>Mật khẩu<input name="mk" type="password" autocomplete="current-password" required></label>
-    <p class="mut">Tài khoản Quản lý hành chính</p>
     <div id="loi"></div><button class="full">Đăng nhập</button></form>`;
   $('#f4').onsubmit = ev => { ev.preventDefault();
     const sdt = ev.target.sdt.value, mk = ev.target.mk.value;
@@ -127,12 +126,13 @@ async function veThongBao() {
   if (l !== _luot) return;
   window.XNAPP.datDem(chuaDoc);
   khung().innerHTML = `<div class="muc"><b>Thông báo</b><span>${chuaDoc ? chuaDoc + ' chưa đọc' : ''}</span></div>`
-    + (ds.length ? '<div class="ds">' + ds.map(t => `<div class="vr ${t.da_doc ? 'da_dong' : 'moi'}" data-tb="${t.id}" data-l="${t.lich_dat_id || ''}" data-tv="${t.tu_van_id || ''}">
+    + (ds.length ? '<div class="ds">' + ds.map(t => `<div class="vr ${t.da_doc ? 'da_dong' : 'moi'}" data-tb="${t.id}" data-l="${t.lich_dat_id || ''}" data-tv="${t.tu_van_id || ''}" data-kq="${t.phieu_ket_qua_id ? 1 : ''}">
       <i></i><div class="n"><h3>${esc(t.tieu_de)}</h3><span class="mut">${esc(t.noi_dung)}</span></div><div class="p"><span>${gioVN(t.tao_luc)}</span></div></div>`).join('') + '</div>'
       : trong('Chưa có thông báo'));
   $$('[data-tb]').forEach(r => r.onclick = async () => {
     if (r.classList.contains('moi')) { try { await NV.daDoc(r.dataset.tb); window.XNAPP.datDem(Math.max(0, _dem - 1)); } catch (_) { /* lần sau đọc lại */ } }
-    if (r.dataset.tv) window.XNAPP.moHoSoTuVan(r.dataset.tv);
+    if (r.dataset.kq) window.XNAPP.moThe('ket_qua');
+    else if (r.dataset.tv) window.XNAPP.moHoSoTuVan(r.dataset.tv);
     else if (r.dataset.l) window.XNAPP.moLich(r.dataset.l); else r.className = 'vr da_dong';
   });
 }

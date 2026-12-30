@@ -13,12 +13,12 @@ phucVu(async (than) => {
   let nguon;
   try { nguon = chonNguonNhanSu(quanTri, await docCauHinh(quanTri)); }
   catch (e) {
-    if (e instanceof LoiCauHinh) { console.error(e.message); return traLoi_loi("Chức năng đăng nhập nhân viên chưa được cấu hình. Đề nghị báo quản trị.", 503); }
+    if (e instanceof LoiCauHinh) { console.error(e.message); return traLoi_loi("Chưa cấu hình đăng nhập nhân viên", 503); }
     throw e;
   }
 
   const authId = await nguon.xacThuc(maTruyCap);
-  if (!authId) return traLoi_loi("Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Đề nghị đăng nhập lại.", 401);
+  if (!authId) return traLoi_loi("Phiên hết hạn, đăng nhập lại", 401);
 
   const dong = await nguon.timTheoAuthId(authId);
   if (!dong) return traLoi_loi(CAU_TU_CHOI.chua_cap_vai, 403);

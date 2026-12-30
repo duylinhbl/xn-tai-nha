@@ -13,7 +13,7 @@ let _loai = null;
 // ---- danh sách việc ----
 export async function veViec() {
   const ds = NV.dsLoai();
-  if (!ds.length) { khung().innerHTML = trong('Không có danh sách việc', 'Tài khoản này chưa được giao vai trò xử lý lịch.'); return; }
+  if (!ds.length) { khung().innerHTML = trong('Chưa được cấp vai'); return; }
   if (!ds.some(x => x.loai === _loai)) _loai = ds[0].loai;
   const l = A().luot();
   khung().innerHTML = (ds.length > 1 ? `<div class="uk-seg" role="tablist">${ds.map(x => `<button data-loai="${x.loai}" class="${x.loai === _loai ? 'uk-on' : ''}">${esc(x.chu)}</button>`).join('')}</div>` : '')
@@ -34,7 +34,7 @@ export async function veChiTiet(id) {
   try { ct = await NV.moChiTiet(id); } catch (e) { ct = { loi: e }; }
   if (!conMoi(l)) return;
   if (!ct || ct.loi) {
-    khung().innerHTML = `<button class="sec lui" id="lui">${hinh('lui')} Quay lại</button>${baoLoi(ct ? ct.loi : 'Không tìm thấy lịch này hoặc anh/chị không được xem')}`;
+    khung().innerHTML = `<button class="sec lui" id="lui">${hinh('lui')} Quay lại</button>${baoLoi(ct ? ct.loi : 'Không có lịch này')}`;
     $('#lui').onclick = () => A().quayLai(); return;
   }
   const buoc = NV.buocDuocLam(ct), nv = NV.laNhanVien(), td = NV.tienDo(ct), dv = NV.dichVuTheoGiaiDoan(ct), k = ct.khach || {}, kc = ct.khach_ct || {};
@@ -47,7 +47,7 @@ export async function veChiTiet(id) {
     phan_hoi: ['Đánh giá cuộc tư vấn', 'chinh'], huy_goi_them: ['Hủy gọi thêm bác sĩ', 'phu'], huy: ['Hủy lịch', 'nguy']
   };
   const dongDv = ds => ds.length ? '<ul class="dv-ds">' + ds.map(d => `<li><span>${esc(d.ten)}</span><b>${tien(d.gia)}</b></li>`).join('') + '</ul>' : '<p class="mut">Chưa có</p>';
-  const tenGd = { khach_chon: 'Khách chọn khi đăng ký', du_kien: 'Dự kiến (chăm sóc ghi khi gọi)', chot: 'Đã chốt tại nhà' + (ct.la_khoa_dich_vu ? ' · đã khoá' : '') };
+  const tenGd = { khach_chon: 'Khách chọn khi đăng ký', du_kien: 'Dịch vụ dự kiến', chot: 'Đã chốt tại nhà' + (ct.la_khoa_dich_vu ? ' · đã khoá' : '') };
   khung().innerHTML = `<button class="sec lui" id="lui">${hinh('lui')} Quay lại</button>
     <div class="card ct-dau"><div class="ct-ma"><h2>${esc(ct.ma_lich)}</h2><span class="tag ${td.huy ? 'red' : ct.trang_thai === 'da_nhan_mau' ? 'grn' : ''}">${esc(nhan(TRANG_THAI, ct.trang_thai))}</span></div>
       <div class="uk-steps" aria-label="Tiến độ ${td.xong}/${td.tong}">${Array.from({ length: td.tong }, (_, i) => `<i class="${i < td.xong ? 'uk-on' : ''}"></i>`).join('')}</div>
@@ -61,7 +61,7 @@ export async function veChiTiet(id) {
       <dt>Ngày sinh</dt><dd>${ngayVN(k.ngay_sinh)} (${tuoi(k.ngay_sinh)} tuổi) · ${nhan(GIOI_TINH, k.gioi_tinh)}</dd>
       ${kc.so_cccd ? `<dt>CCCD</dt><dd>${esc(kc.so_cccd)}</dd>` : ''}${kc.dia_chi ? `<dt>Địa chỉ hồ sơ</dt><dd>${esc(kc.dia_chi)}</dd>` : ''}</dl>
       ${NV.xemSucKhoeDuoc(ct) ? `<button class="sec nho" id="sk">${hinh('khoa')} Xem câu trả lời sức khỏe</button><div id="skd"></div>` : ''}</div>`
-      : `<div class="card"><button class="sec nho" id="sk">Xem lại câu trả lời sức khỏe của tôi</button><div id="skd"></div></div>`}
+      : `<div class="card"><button class="sec nho" id="sk">Câu trả lời sức khỏe</button><div id="skd"></div></div>`}
     ${ct.ghi_chu_khach || ct.ghi_chu_cham_soc ? `<div class="card"><h3>Ghi chú</h3>${ct.ghi_chu_khach ? `<p><span class="mut">Khách:</span> ${esc(ct.ghi_chu_khach)}</p>` : ''}${ct.ghi_chu_cham_soc ? `<p><span class="mut">Chăm sóc:</span> ${esc(ct.ghi_chu_cham_soc)}</p>` : ''}</div>` : ''}
     <div class="card"><h3>Dịch vụ xét nghiệm</h3>
       ${['chot', 'du_kien', 'khach_chon'].filter(g => dv[g].length || g === dv.hienTai).map(g => `<div class="gd ${g === dv.hienTai ? '' : 'cu'}"><div class="gd-ten">${tenGd[g]}</div>${dongDv(dv[g])}</div>`).join('')}
@@ -129,7 +129,7 @@ async function lamBuoc(b, ct, nut) {
       const dm = await NV.danhMucDichVu(), dv = NV.dichVuTheoGiaiDoan(ct);
       const nguon = b === 'chot_dv' ? (dv.chot.length ? dv.chot : dv.du_kien.length ? dv.du_kien : dv.khach_chon) : dv.khach_chon;
       const r = await hop({
-        tieu: b === 'xac_nhan' ? 'Xác nhận lịch sau khi gọi khách' : 'Chốt dịch vụ tại nhà khách',
+        tieu: b === 'xac_nhan' ? 'Xác nhận lịch' : 'Chốt dịch vụ tại nhà khách',
         noiDung: ''
           + chonDichVu(dm, nguon.map(d => d.dich_vu_id)) + (b === 'xac_nhan' ? '<label>Ghi chú<textarea name="ghi_chu" rows="2"></textarea></label>' : ''),
         nut: b === 'xac_nhan' ? 'Xác nhận' : 'Chốt danh sách', kiem: d => !d.dv.length && 'Chọn ít nhất một dịch vụ', sauKhiVe: h => ganTamTinh(h, dm)
@@ -196,7 +196,7 @@ async function lamBuoc(b, ct, nut) {
       await choNut(nut, () => NV.huyGoiThem(ct)); xong('Đã hủy');
     } else if (b === 'phan_hoi') {
       const v = ct.tu_van.find(x => NV.duocDanhGia(x));
-      const r = await hop({ tieu: 'Anh/chị thấy cuộc tư vấn thế nào?', nut: 'Gửi',
+      const r = await hop({ tieu: 'Đánh giá tư vấn', nut: 'Gửi',
         noiDung: '<label class="chon"><input type="radio" name="kq" value="hai_long">Hài lòng</label><label class="chon"><input type="radio" name="kq" value="chua_hai_long">Chưa hài lòng</label>',
         kiem: d => !d.kq && 'Chọn một ý' });
       if (!r) return;

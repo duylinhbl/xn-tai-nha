@@ -56,7 +56,7 @@ export async function veHoSo(id) {
     <div class="card ct-dau"><div class="ct-ma"><h2>${esc(k.ho_ten)}</h2><span class="tag ${dangCho ? 'amb' : ca.trang_thai === 'da_tu_van' ? 'grn' : 'red'}">${esc(nhan(TRANG_THAI_TU_VAN, ca.trang_thai))}</span></div>
       <dl class="dl2"><dt>Điện thoại</dt><dd><b>${esc(k.so_dien_thoai)}</b></dd>
       <dt>Ngày sinh</dt><dd>${ngayVN(k.ngay_sinh)}${h.tuoi !== null ? ` (${h.tuoi} tuổi)` : ''} · ${nhan(GIOI_TINH, k.gioi_tinh)}</dd>
-      <dt>Ca</dt><dd>${esc(ca.ma_lich)} · ${ca.la_khach_chon ? 'khách chọn anh/chị' : 'ca chung hoặc được chuyển'}${ca.la_goi_them ? ' · gọi thêm' : ''} · nhờ lúc ${gioVN(ca.yeu_cau_luc)}</dd>
+      <dt>Ca</dt><dd>${esc(ca.ma_lich)} · ${ca.la_khach_chon ? 'khách chọn' : 'ca chung'}${ca.la_goi_them ? ' · gọi thêm' : ''} · nhờ lúc ${gioVN(ca.yeu_cau_luc)}</dd>
       <dt>Khách muốn</dt><dd><b>${esc(nhan(HINH_THUC_TU_VAN, ca.hinh_thuc))}</b></dd>
       ${ca.cau_hoi ? `<dt>Câu hỏi</dt><dd>${esc(ca.cau_hoi)}</dd>` : ''}</dl>
       ${dangCho && !ca.trong_gio ? `<p class="mut">Ngoài giờ hành chính</p>` : ''}

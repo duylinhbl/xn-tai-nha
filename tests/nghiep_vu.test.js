@@ -100,7 +100,7 @@ kiem(/mã bệnh nhân/i.test(await nem(() => LICH.nhanMau('L1', ''))), 'nhận 
 await LICH.nhanMau('L1', ' bn123 ');
 kiem(goi.at(-1)[1].p_ma_bn_his === 'BN123', 'mã BN viết hoa, bỏ khoảng trắng');
 datToi({ id: 'K1', vai_tro: [], nhan_vien: null, khach_hang: null });
-kiem(KHUNG.dsThe().map(t => t.ma).join() === 'ket_qua,ho_so', 'khách chưa có hồ sơ: Kết quả, Hồ sơ (0.6.0)');
+kiem(KHUNG.dsThe().map(t => t.ma).join() === 'ket_qua,thong_bao,ho_so', 'khách chưa có hồ sơ: Kết quả, Thông báo, Hồ sơ (0.6.2)');
 datToi({ id: 'K2', vai_tro: [], nhan_vien: null, khach_hang: { ho_ten: 'A' } });
 kiem(KHUNG.dsThe().map(t => t.ma).join() === 'lich_cua_toi,dat_lich,ket_qua,thong_bao,ho_so', 'khách có hồ sơ: thêm thẻ Kết quả');
 datToi({ id: 'N1', vai_tro: ['to_truong', 'lay_mau'], nhan_vien: { ho_ten: 'Tâm' } });
@@ -363,8 +363,12 @@ console.log('Kết quả xét nghiệm (0.6.0)');
   const nd = KQ.noiDungPdf({ ho_ten: 'Nguyễn Thị Thử', ngay_sinh: '1985-03-15', gioi_tinh: 'nu' },
     { ngay_ket_qua: '2026-12-26', lay_mau_luc: '2026-12-26T00:05:00Z', noi_chi_dinh: 'Xét nghiệm tại nhà', chi_so: moi.chi_so.concat({ nhom: 'Sinh hóa', ten_xn: 'HbA1c', ket_qua: '6,4', chi_so_binh_thuong: '4 - 6' }) },
     new Date('2026-12-29T03:00:00Z'));
-  kiem(nd.thongTin.find(x => x[0] === 'Lấy mẫu')[1] === '07:05 26/12/2026' && nd.thongTin.find(x => x[0] === 'Ngày sinh')[1] === '15/03/1985', 'PDF: giờ lấy mẫu và ngày sinh theo giờ VN');
-  kiem(nd.nhom[0].dong[2].o[1] === '6,4  Cao' && nd.nhom[0].dong[2].la_bat_thuong && !nd.nhom[0].dong[0].la_bat_thuong, 'PDF: chỉ số cao ghi chữ Cao, tô màu');
+  kiem(nd.thoiGian.find(x => x[0] === 'Thời gian lấy mẫu')[1] === '07:05 26/12/2026' && nd.thongTin.find(x => x[0] === 'Ngày sinh')[1] === '15/03/1985', 'PDF: giờ lấy mẫu và ngày sinh theo giờ VN');
+  kiem(nd.thongTin[0][1] === 'NGUYỄN THỊ THỬ' && nd.ky.ngay === 'ngày 26 tháng 12 năm 2026' && nd.dauTrai[1] === 'BV ĐA KHOA CAO SU DẦU TIẾNG', 'PDF: đầu phiếu theo mẫu bệnh viện, tên in hoa, ngày ký');
+  kiem(nd.nhom[0].dong[2].o[1] === '6,4 ↑' && nd.nhom[0].dong[2].la_bat_thuong && !nd.nhom[0].dong[0].la_bat_thuong, 'PDF: chỉ số cao có mũi tên, tô màu');
+  kiem(!nd.maVach && KQ.maVach128('').length === 0, 'PDF: không số phiếu thì không mã vạch');
+  { const v = KQ.maVach128('2612A'); kiem(v.length === (1 + 5 + 1) * 6 + 7 && v.reduce((t, x) => t + x, 0) === (1 + 5 + 1) * 11 + 13, 'mã vạch Code 128: đủ ký tự, đúng độ dài'); }
+  kiem(KQ.maVach128('Ê').length === 0, 'mã vạch: ký tự ngoài ASCII thì bỏ');
   kiem(!nd.thongTin.some(x => x[0] === 'Số phiếu'), 'PDF: ô trống không in');
   kiem(KQ.tenTepPdf({ ho_ten: 'Nguyễn Thị Thử' }, { ngay_ket_qua: '2026-12-26' }) === 'KQXN_Nguyen_Thi_Thu_20261226.pdf', 'tên tệp PDF không dấu');
   goi.length = 0;

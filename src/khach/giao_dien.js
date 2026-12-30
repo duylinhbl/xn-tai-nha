@@ -16,7 +16,7 @@ export async function veLichCuaToi() {
   const ten = (NV.hoSo() || {}).ho_ten || '';
   khung().innerHTML = `<div class="hero"><b>Chào ${esc(ten.split(' ').pop())}</b><div class="so">${dang.length ? `Đang có <b>${dang.length}</b> lịch xét nghiệm` : 'Chưa có lịch nào đang làm'}</div></div>
     <button class="full" id="dat">Đặt lịch lấy mẫu tại nhà</button>
-    <div class="muc"><b>Đang làm</b></div>${dang.length ? '<div class="ds">' + dang.map(x => dongLich(x, { hienKhach: false })).join('') + '</div>' : trong('Chưa có lịch', 'Bấm Đặt lịch để bệnh viện đến lấy mẫu tại nhà.')}
+    <div class="muc"><b>Đang làm</b></div>${dang.length ? '<div class="ds">' + dang.map(x => dongLich(x, { hienKhach: false })).join('') + '</div>' : trong('Không có')}
     ${xong.length ? '<div class="muc"><b>Đã xong / đã hủy</b></div><div class="ds">' + xong.map(x => dongLich(x, { hienKhach: false })).join('') + '</div>' : ''}`;
   $('#dat').onclick = () => A().moThe('dat_lich');
   $$('[data-lich]').forEach(r => r.onclick = () => A().moLich(r.dataset.lich));
@@ -75,7 +75,7 @@ export async function veDatLich() {
         <div class="hai"><label>Ngày hẹn<input type="date" name="ngay_hen" min="${tu}" max="${den}" required></label>
         <fieldset><legend>Buổi</legend><label class="chon"><input type="radio" name="buoi_hen" value="sang" checked>Sáng</label><label class="chon"><input type="radio" name="buoi_hen" value="chieu">Chiều</label></fieldset></div></div>
       <div class="card"><h3>2. Câu hỏi sức khỏe</h3>${dm.cau_hoi.map(cauHoi).join('')}</div>
-      <div class="card"><h3>3. Xét nghiệm muốn làm <span class="mut">(không bắt buộc)</span></h3>
+      <div class="card"><h3>3. Xét nghiệm muốn làm</h3>
         ${NV.nhomDichVu(dm.dich_vu).map(g => `<details class="nhom"><summary>${nhan(NHOM_DV, g.nhom)} (${g.ds.length})</summary>${g.ds.map(d => `<label class="chon dv"><input type="checkbox" name="dich_vu" value="${d.id}"><span>${esc(d.ten)}</span><b>${tien(d.gia)}</b></label>`).join('')}</details>`).join('')}
         <div class="tam-tinh">Tạm tính: <b id="tt">0 đ</b></div></div>
       <div class="card"><label>Ghi chú cho bệnh viện<textarea name="ghi_chu" rows="2"></textarea></label></div>

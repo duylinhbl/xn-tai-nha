@@ -96,5 +96,17 @@ begin
   r := ket_qua_mo('KIEM-1');
   if r->'phieu'->0->'chi_so' @> '[{"ma_xn":"TG"}]' then raise exception '9. từ khoá mới chưa ẩn'; end if;
 
-  raise exception 'KIEM_XONG ket_qua_lis: 9 nhóm đạt (0.6.1)';
+  -- 10. báo kết quả mới (0.6.2): phiếu mới trong 7 ngày báo cho tài khoản có SĐT của nhóm CCCD; phiếu cũ chỉ đánh dấu; chạy lại không báo trùng
+  perform ket_qua_nap(format('[{"ma_bn_his":"KIEM-6","ho_ten":"Lê Thị Mẹ","so_cccd":"080180000111","ma_phieu_lis":"KIEM-P10","ngay_ket_qua":"%s","da_duyet":true,"chi_so":[{"ma_xn":"GLU","ten_xn":"Glucose","ket_qua":"6,0"}]}]', current_date)::jsonb);
+  perform ket_qua_bao_moi();
+  select id into v_id from phieu_ket_qua where ma_phieu_lis = 'KIEM-P10';
+  if (select count(*) from thong_bao where nguoi_nhan = v_a and phieu_ket_qua_id = v_id) <> 1 then raise exception '10. chưa báo phiếu mới cho mẹ'; end if;
+  if exists (select 1 from thong_bao t join phieu_ket_qua p on p.id = t.phieu_ket_qua_id where p.ma_phieu_lis like 'KIEM-%' and (t.nguoi_nhan <> v_a or p.ma_phieu_lis <> 'KIEM-P10'))
+    then raise exception '10b. báo phiếu cũ hoặc báo nhầm người'; end if;
+  if exists (select 1 from phieu_ket_qua where ma_phieu_lis like 'KIEM-%' and da_bao_luc is null and phieu_duoc_hien(id)) then raise exception '10c. còn phiếu chưa đánh dấu'; end if;
+  perform ket_qua_bao_moi();
+  if (select count(*) from thong_bao where phieu_ket_qua_id = v_id) <> 1 then raise exception '10d. báo trùng'; end if;
+  if has_function_privilege('authenticated', 'ket_qua_bao_moi()', 'execute') then raise exception '10e. khách gọi được ket_qua_bao_moi'; end if;
+
+  raise exception 'KIEM_XONG ket_qua_lis: 10 nhóm đạt (0.6.2)';
 end $$;
