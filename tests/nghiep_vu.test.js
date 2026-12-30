@@ -364,7 +364,7 @@ console.log('Kết quả xét nghiệm (0.6.0)');
     { ngay_ket_qua: '2026-12-26', lay_mau_luc: '2026-12-26T00:05:00Z', noi_chi_dinh: 'Xét nghiệm tại nhà', chi_so: moi.chi_so.concat({ nhom: 'Sinh hóa', ten_xn: 'HbA1c', ket_qua: '6,4', chi_so_binh_thuong: '4 - 6' }) },
     new Date('2026-12-29T03:00:00Z'));
   kiem(nd.thoiGian.find(x => x[0] === 'Thời gian lấy mẫu')[1] === '07:05 26/12/2026' && nd.thongTin.find(x => x[0] === 'Ngày sinh')[1] === '15/03/1985', 'PDF: giờ lấy mẫu và ngày sinh theo giờ VN');
-  kiem(nd.thongTin[0][1] === 'NGUYỄN THỊ THỬ' && nd.ky.ngay === 'ngày 26 tháng 12 năm 2026' && nd.dauTrai[1] === 'BỆNH VIỆN ĐA KHOA CAO SU DẦU TIẾNG' && nd.chuChim === 'Bệnh viện đa khoa Cao su Dầu Tiếng', 'PDF: đầu phiếu theo mẫu bệnh viện, tên in hoa, ngày ký');
+  kiem(nd.thongTin[0][1] === 'NGUYỄN THỊ THỬ' && nd.ky.ngay === 'ngày 26 tháng 12 năm 2026' && nd.dauTrai[1] === 'BỆNH VIỆN ĐA KHOA CAO SU DẦU TIẾNG', 'PDF: đầu phiếu theo mẫu bệnh viện, tên in hoa, ngày ký');
   kiem(nd.nhom[0].dong[2].o[1] === '6,4 ↑' && nd.nhom[0].dong[2].la_bat_thuong && !nd.nhom[0].dong[0].la_bat_thuong, 'PDF: chỉ số cao có mũi tên, tô màu');
   kiem(!nd.maVach && KQ.maVach128('').length === 0, 'PDF: không số phiếu thì không mã vạch');
   { const v = KQ.maVach128('2612A'); kiem(v.length === (1 + 5 + 1) * 6 + 7 && v.reduce((t, x) => t + x, 0) === (1 + 5 + 1) * 11 + 13, 'mã vạch Code 128: đủ ký tự, đúng độ dài'); }

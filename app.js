@@ -1910,7 +1910,6 @@
     const gioi = { nam: "Nam", nu: "Nữ" }[nguoi.gioi_tinh] || "";
     return {
       dauTrai: ["CÔNG TY TNHH MTV CAO SU DẦU TIẾNG", "BỆNH VIỆN ĐA KHOA CAO SU DẦU TIẾNG"],
-      chuChim: "Bệnh viện đa khoa Cao su Dầu Tiếng",
       diaChi: ["228 Hùng Vương, xã Dầu Tiếng, TP. Hồ Chí Minh", "ĐT: 0274.3561.375 – 0274.3521.688"],
       maVach: phieu.ma_phieu_lis || "",
       tieuDe: "PHIẾU KẾT QUẢ XÉT NGHIỆM",
@@ -2112,12 +2111,7 @@
     const nenMo = () => {
       doc.saveGraphicsState();
       doc.setGState(new doc.GState({ opacity: 0.06 }));
-      doc.addImage(anh, "JPEG", 105 - 32, 118, 64, 152);
-      doc.setFont("LS", "bold");
-      doc.setFontSize(26);
-      doc.setTextColor(...XANH);
-      const goc = 30, w = doc.getTextWidth(nd.chuChim), rad = goc * Math.PI / 180, cx = 105, cy = 90;
-      doc.text(nd.chuChim, cx - w / 2 * Math.cos(rad), cy + w / 2 * Math.sin(rad), { angle: goc });
+      doc.addImage(anh, "JPEG", 105 - 32, 110, 64, 152);
       doc.restoreGraphicsState();
     };
     let y;

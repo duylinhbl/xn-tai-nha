@@ -132,11 +132,7 @@ async function taiPdf(nguoi, phieu) {
   };
   const nenMo = () => {                                              // logo mờ giữa trang
     doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: 0.06 }));
-    doc.addImage(anh, 'JPEG', 105 - 32, 118, 64, 152);
-    doc.setFont('LS', 'bold'); doc.setFontSize(26); doc.setTextColor(...XANH);   // chữ mờ chạy xiên
-    const goc = 30, w = doc.getTextWidth(nd.chuChim), rad = goc * Math.PI / 180, cx = 105, cy = 90;   // nằm trên logo, không đè
-    doc.text(nd.chuChim, cx - w / 2 * Math.cos(rad), cy + w / 2 * Math.sin(rad), { angle: goc });
-    doc.restoreGraphicsState();
+    doc.addImage(anh, 'JPEG', 105 - 32, 110, 64, 152); doc.restoreGraphicsState();
   };
   let y;
   const dauBang = () => {
