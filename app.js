@@ -1909,7 +1909,8 @@
   function noiDungPdf(nguoi, phieu, inLuc = /* @__PURE__ */ new Date()) {
     const gioi = { nam: "Nam", nu: "Nữ" }[nguoi.gioi_tinh] || "";
     return {
-      dauTrai: ["CÔNG TY TNHH MTV CAO SU DẦU TIẾNG", "BV ĐA KHOA CAO SU DẦU TIẾNG"],
+      dauTrai: ["CÔNG TY TNHH MTV CAO SU DẦU TIẾNG", "BỆNH VIỆN ĐA KHOA CAO SU DẦU TIẾNG"],
+      chuChim: "Bệnh viện đa khoa Cao su Dầu Tiếng",
       diaChi: ["228 Hùng Vương, xã Dầu Tiếng, TP. Hồ Chí Minh", "ĐT: 0274.3561.375 – 0274.3521.688"],
       maVach: phieu.ma_phieu_lis || "",
       tieuDe: "PHIẾU KẾT QUẢ XÉT NGHIỆM",
@@ -2112,6 +2113,11 @@
       doc.saveGraphicsState();
       doc.setGState(new doc.GState({ opacity: 0.06 }));
       doc.addImage(anh, "JPEG", 105 - 32, 110, 64, 152);
+      doc.setFont("LS", "bold");
+      doc.setFontSize(34);
+      doc.setTextColor(...XANH);
+      const goc = 50, w = doc.getTextWidth(nd.chuChim), rad = goc * Math.PI / 180, cx = 105, cy = 160;
+      doc.text(nd.chuChim, cx - w / 2 * Math.cos(rad), cy + w / 2 * Math.sin(rad), { angle: goc });
       doc.restoreGraphicsState();
     };
     let y;
@@ -2292,7 +2298,7 @@
   }
   function veDau() {
     const ten = tenHienThi();
-    $("#tieu").innerHTML = `Xét nghiệm tại nhà<small>BVĐK Cao su Dầu Tiếng${ten ? " · " + esc(ten) : ""}</small>`;
+    $("#tieu").innerHTML = `Xét nghiệm tại nhà<small>Bệnh viện đa khoa Cao su Dầu Tiếng${ten ? " · " + esc(ten) : ""}</small>`;
   }
   function veNav() {
     const nav = $("#nav");

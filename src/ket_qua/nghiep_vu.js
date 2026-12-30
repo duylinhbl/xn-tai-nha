@@ -112,7 +112,8 @@ const ngayChu = ts => {                     // "09h40 ngày 12 tháng 06 năm 20
 export function noiDungPdf(nguoi, phieu, inLuc = new Date()) {
   const gioi = { nam: 'Nam', nu: 'Nữ' }[nguoi.gioi_tinh] || '';
   return {
-    dauTrai: ['CÔNG TY TNHH MTV CAO SU DẦU TIẾNG', 'BV ĐA KHOA CAO SU DẦU TIẾNG'],
+    dauTrai: ['CÔNG TY TNHH MTV CAO SU DẦU TIẾNG', 'BỆNH VIỆN ĐA KHOA CAO SU DẦU TIẾNG'],
+    chuChim: 'Bệnh viện đa khoa Cao su Dầu Tiếng',
     diaChi: ['228 Hùng Vương, xã Dầu Tiếng, TP. Hồ Chí Minh', 'ĐT: 0274.3561.375 – 0274.3521.688'],
     maVach: phieu.ma_phieu_lis || '',
     tieuDe: 'PHIẾU KẾT QUẢ XÉT NGHIỆM',

@@ -48,7 +48,7 @@ function dungKhung() {
 }
 function veDau() {
   const ten = NV.tenHienThi();
-  $('#tieu').innerHTML = `Xét nghiệm tại nhà<small>BVĐK Cao su Dầu Tiếng${ten ? ' · ' + esc(ten) : ''}</small>`;
+  $('#tieu').innerHTML = `Xét nghiệm tại nhà<small>Bệnh viện đa khoa Cao su Dầu Tiếng${ten ? ' · ' + esc(ten) : ''}</small>`;
 }
 function veNav() {
   const nav = $('#nav'); if (!nav) return;

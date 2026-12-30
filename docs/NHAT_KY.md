@@ -2,6 +2,13 @@
 
 Mới nhất ở trên. Số theo chính.phụ.vá (docs/QUY_UOC.md mục 7). Chưa có bản dùng thật; mọi bản 0.x chỉ chạy trên dữ liệu giả.
 
+## 0.6.3 (30/12/2026)
+
+**Đổi (anh Linh yêu cầu 30/12)**
+- Viết đủ "Bệnh viện", không viết tắt "BV", "BVĐK": đầu phiếu PDF "BỆNH VIỆN ĐA KHOA CAO SU DẦU TIẾNG", tên app trên thanh đầu, tiêu đề trang, tên cài đặt (manifest), README.
+- PDF thêm chữ mờ "Bệnh viện đa khoa Cao su Dầu Tiếng" chạy xiên 50° giữa trang, cùng độ mờ với logo chìm, lặp trên mọi trang.
+- Chỉ đổi giao diện, không có tệp SQL, không đổi máy chủ.
+
 ## 0.6.2 (30/12/2026)
 
 **Đổi (anh Linh yêu cầu 30/12)**

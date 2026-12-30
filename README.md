@@ -1,4 +1,4 @@
-# App Xét nghiệm tại nhà — BVĐK Cao su Dầu Tiếng
+# App Xét nghiệm tại nhà — Bệnh viện đa khoa Cao su Dầu Tiếng
 
 Khách đặt lịch lấy mẫu xét nghiệm tại nhà; nhân viên bệnh viện gọi xác nhận, phân việc, lấy mẫu, thu tiền, nhận mẫu, tư vấn và làm báo cáo tháng. Bản 0.x chỉ chạy trên dữ liệu giả.
 
