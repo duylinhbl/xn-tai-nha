@@ -135,4 +135,4 @@ export async function moThongBao() {
   return { ds, chuaDoc: ds.filter(x => !x.da_doc).length };
 }
 export const daDoc = id => DL.docThongBao(id);
-export const ghiLoi = (trang, e) => DL.ghiLoi({ nguoi: toi().id, trang, thong_diep: String((e && e.message) || e).slice(0, 500), chi_tiet: String((e && e.stack) || '').slice(0, 2000) });
+export const ghiLoi = (trang, e) => DL.ghiLoi({ nguoi: toi().id, trang, thong_diep: String((e && (e.goc || e.message)) || e).slice(0, 500), chi_tiet: String((e && e.stack) || '').slice(0, 2000) });

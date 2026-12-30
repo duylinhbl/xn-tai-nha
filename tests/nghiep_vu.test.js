@@ -414,4 +414,13 @@ console.log('Đăng nhập khách: SĐT + OTP, máy quen (0.6.1)');
   delete globalThis.localStorage;
 }
 
+// Lỗi mạng: không hiện câu kỹ thuật cho người dùng
+{
+  const MC = await import('../src/chung/may_chu.js');
+  kiem(MC.cauLoi('TypeError: Failed to fetch') === 'Không kết nối được máy chủ' && MC.cauLoi('Load failed') === 'Không kết nối được máy chủ'
+    && MC.cauLoi('Failed to send a request to the Edge Function') === 'Không kết nối được máy chủ' && MC.cauLoi('Chưa khai hồ sơ') === 'Chưa khai hồ sơ', 'lỗi mạng đổi thành câu chung');
+  let e = null; try { MC.lay({ error: { message: 'TypeError: Failed to fetch' } }); } catch (x) { e = x; }
+  kiem(e && e.message === 'Không kết nối được máy chủ' && e.goc === 'TypeError: Failed to fetch', 'lay(): giữ câu gốc ở e.goc để ghi nhật ký');
+}
+
 ket('Kiểm nghiệp vụ');

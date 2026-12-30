@@ -17,12 +17,16 @@
     return _sbNguon;
   };
   var mayChuNguon = () => _sbNguon;
+  var LOI_MANG = /failed to fetch|networkerror|load failed|network request failed|failed to send a request|fetch failed/i;
+  var cauLoi = (m) => LOI_MANG.test(String(m || "")) ? "Không kết nối được máy chủ" : m;
+  var loiMoi = (m, ma) => {
+    const e = new Error(cauLoi(m));
+    if (e.message !== m) e.goc = m;
+    if (ma) e.ma = ma;
+    return e;
+  };
   var lay = (r) => {
-    if (r && r.error) {
-      const e = new Error(r.error.message || String(r.error));
-      e.ma = r.error.code;
-      throw e;
-    }
+    if (r && r.error) throw loiMoi(r.error.message || String(r.error), r.error.code);
     return r ? r.data : null;
   };
   var goiHam = async (ten, thamSo = {}) => lay(await mayChu().rpc(ten, thamSo));
@@ -35,7 +39,7 @@
         if (j && j.loi) tb = j.loi;
       } catch (_) {
       }
-      throw new Error(tb);
+      throw loiMoi(tb);
     }
     return r.data;
   }
@@ -319,7 +323,7 @@
     return { ds: ds4, chuaDoc: ds4.filter((x) => !x.da_doc).length };
   }
   var daDoc = (id) => docThongBao(id);
-  var ghiLoi2 = (trang, e) => ghiLoi({ nguoi: toi().id, trang, thong_diep: String(e && e.message || e).slice(0, 500), chi_tiet: String(e && e.stack || "").slice(0, 2e3) });
+  var ghiLoi2 = (trang, e) => ghiLoi({ nguoi: toi().id, trang, thong_diep: String(e && (e.goc || e.message) || e).slice(0, 500), chi_tiet: String(e && e.stack || "").slice(0, 2e3) });
 
   // src/chung/ngay.js
   var VN = "Asia/Ho_Chi_Minh";

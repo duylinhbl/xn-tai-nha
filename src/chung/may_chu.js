@@ -17,8 +17,12 @@ export const moMayChuNguon = cfg => {
 };
 export const mayChuNguon = () => _sbNguon;
 // Lỗi máy chủ → ném ra một kiểu Error, để lớp trên xử lý giống nhau.
+// Mất mạng, máy chủ chặn hoặc không trả lời: trình duyệt chỉ báo câu kỹ thuật (Failed to fetch…), đổi thành một câu chung.
+const LOI_MANG = /failed to fetch|networkerror|load failed|network request failed|failed to send a request|fetch failed/i;
+export const cauLoi = m => (LOI_MANG.test(String(m || '')) ? 'Không kết nối được máy chủ' : m);
+const loiMoi = (m, ma) => { const e = new Error(cauLoi(m)); if (e.message !== m) e.goc = m; if (ma) e.ma = ma; return e; };
 export const lay = r => {
-  if (r && r.error) { const e = new Error(r.error.message || String(r.error)); e.ma = r.error.code; throw e; }
+  if (r && r.error) throw loiMoi(r.error.message || String(r.error), r.error.code);
   return r ? r.data : null;
 };
 // Gọi hàm trong CSDL. Tham số đặt tên p_… đúng như khai báo SQL.
@@ -29,7 +33,7 @@ export async function goiDichVu(ten, than) {
   if (r.error) {
     let tb = r.error.message;
     try { const j = await r.error.context.json(); if (j && j.loi) tb = j.loi; } catch (_) { /* giữ câu gốc */ }
-    throw new Error(tb);
+    throw loiMoi(tb);
   }
   return r.data;
 }
