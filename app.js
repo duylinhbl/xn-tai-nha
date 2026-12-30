@@ -2112,11 +2112,11 @@
     const nenMo = () => {
       doc.saveGraphicsState();
       doc.setGState(new doc.GState({ opacity: 0.06 }));
-      doc.addImage(anh, "JPEG", 105 - 32, 110, 64, 152);
+      doc.addImage(anh, "JPEG", 105 - 32, 118, 64, 152);
       doc.setFont("LS", "bold");
-      doc.setFontSize(34);
+      doc.setFontSize(26);
       doc.setTextColor(...XANH);
-      const goc = 50, w = doc.getTextWidth(nd.chuChim), rad = goc * Math.PI / 180, cx = 105, cy = 160;
+      const goc = 30, w = doc.getTextWidth(nd.chuChim), rad = goc * Math.PI / 180, cx = 105, cy = 90;
       doc.text(nd.chuChim, cx - w / 2 * Math.cos(rad), cy + w / 2 * Math.sin(rad), { angle: goc });
       doc.restoreGraphicsState();
     };
