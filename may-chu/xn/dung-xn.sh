@@ -65,12 +65,25 @@ chown -R root:root $F
 ok "Đã chép: $(ls "$GOI/functions" | tr '\n' ' ')"
 
 buoc "3. Chạy ngăn XN"
+# 30/12: bat-app dựng lại xn.caddy từ khuôn, làm mất khoá IP phần khách (@khach_ngoai). Giữ bản có khoá, dựng xong chép lại ngay.
+CADDY_XN=/srv/nen/caddy/app/xn.caddy; KHOA_IP=""
+if [[ -f $CADDY_XN ]] && grep -q khach_ngoai $CADDY_XN; then KHOA_IP=$CU/xn.caddy.co-khoa; cp -a $CADDY_XN $KHOA_IP; fi
+giu_khoa_ip() {
+  [[ -n $KHOA_IP ]] || return 0
+  grep -q khach_ngoai $CADDY_XN && return 0
+  cp -a $KHOA_IP $CADDY_XN
+  docker exec nen-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 || dung "Khoá IP phần khách: cấu hình Caddy không hợp lệ sau khi chép lại"
+  docker exec nen-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 || dung "Khoá IP phần khách: nạp lại Caddy lỗi"
+  ok "Giữ khoá IP phần khách (chép lại xn.caddy có @khach_ngoai)"
+}
+trap giu_khoa_ip EXIT
 if ! /srv/nen/bin/bat-app xn; then
   for p in $(dc ps --format '{{.Service}} {{.Health}}' | awk '$2!="healthy"{print $1}'); do
     echo "--- nhật ký $p (40 dòng cuối)"; dc logs --tail 40 "$p" 2>&1 | grep -viE 'key|password|secret|token' || true
   done
   dung "bat-app xn chưa xong"
 fi
+giu_khoa_ip
 
 buoc "4. Nạp CSDL (0.1.0 → 0.5.0, kèm dữ liệu giả)"
 touch $DAU
