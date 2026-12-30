@@ -8,7 +8,7 @@ Mới nhất ở trên. Số theo chính.phụ.vá (docs/QUY_UOC.md mục 7). Ch
 - Gửi OTP qua Zalo OA (ZNS) dựng sẵn, chờ OA của bệnh viện. Khoá Zalo nạp bằng `nap-zalo.sh` trên máy chủ, không qua chat. Hướng dẫn và mẫu tin ZNS: `docs/ZALO_OA.md`.
 - Máy chủ tự làm mới mã truy cập Zalo trước khi hết hạn 30 phút, mỗi lúc một lượt; mã hỏng giữa chừng thì làm mới và gửi lại một lần. Bảng `zalo_ma_truy_cap` (chỉ edge function đọc ghi).
 - Zalo không gửi được: báo "Không gửi được mã qua Zalo".
-- Gửi thử chỉ tới quản trị viên OA (`ZALO_ZNS_CHE_DO=development`).
+- Gửi thử chỉ tới quản trị viên OA (`ZALO_ZNS_CHE_DO=development`); edge function `zalo-thu` (chỉ khoá service_role) gửi một mã thử để kiểm khoá vừa nạp.
 
 **Đổi**
 - Mất mạng hoặc máy chủ không trả lời: app báo "Không kết nối được máy chủ" thay cho câu kỹ thuật "TypeError: Failed to fetch". Nhật ký lỗi vẫn ghi câu gốc.
