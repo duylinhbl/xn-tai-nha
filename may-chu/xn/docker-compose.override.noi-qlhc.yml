@@ -1,0 +1,29 @@
+# Riêng ngăn XN, BẢN ĐÃ NỐI QLHC: dung-xn.sh tự chọn bản này khi máy có mạng docker giao_tiep_xn.
+# (docker compose tự đọc tệp này cùng docker-compose.yml).
+# Sửa kiểm tra sức khoẻ của storage: mẫu chung dùng wget tới "localhost", trong ảnh storage-api
+# "localhost" có thể ra địa chỉ IPv6 (::1) trong khi storage chỉ nghe IPv4, nên storage báo hỏng dù đang chạy.
+# Dùng chính node có sẵn trong ảnh, gọi thẳng 127.0.0.1.
+services:
+  storage:
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+  # Khoá riêng của functions: Zalo (bi-mat-functions.env) và mật khẩu xn_dong_bo đọc nhân sự QLHC (bi-mat-dong-bo.env, QLHC 2.10.0).
+  functions:
+    env_file:
+      - path: ./bi-mat-functions.env
+        required: false
+      - path: ./bi-mat-dong-bo.env
+        required: false
+    # Vào thêm mạng riêng giao_tiep_xn, nơi chỉ có Postgres của QLHC (tên qlhc-db), để đọc view giao_tiep.nhan_su_xn.
+    networks: [default, giao_tiep_xn]
+    environment:
+      # Trên giao_tiep_xn, Postgres QLHC cũng mang tên dịch vụ "db": gọi CSDL của chính XN bằng tên container cho khỏi lẫn.
+      SUPABASE_DB_URL: postgresql://postgres:${POSTGRES_PASSWORD}@xn-db-1:5432/postgres
+
+networks:
+  giao_tiep_xn:
+    external: true
