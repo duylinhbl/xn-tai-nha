@@ -12,9 +12,12 @@ phucVu(async (than) => {
 
   const ma = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
   const cauHinh = await docCauHinh(quanTri);
-  const kenh = chonKenh(cauHinh.otpKenh);
+  const kenh = chonKenh(cauHinh.otpKenh, quanTri);
   const ket = await kenh.gui(sdt, ma);
-  if (!ket.thanh_cong) return traLoi_loi("Chưa gửi được mã, thử lại sau", 502);
+  if (!ket.thanh_cong) {
+    console.error("Gửi OTP hỏng", ket.kenh, ket.loi);
+    return traLoi_loi(ket.kenh === "zalo" ? "Không gửi được mã qua Zalo" : "Chưa gửi được mã, thử lại sau", 502);
+  }
 
   const { error } = await quanTri.from("otp_ma").insert({
     so_dien_thoai: sdt, ma_bam: await bam(sdt + ":" + ma), kenh: ket.kenh,

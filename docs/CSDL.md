@@ -66,7 +66,7 @@ Khách đọc chỉ qua `ket_qua_nguoi_ds()` (danh sách người theo SĐT củ
 
 **Bác sĩ gọi lại** (0.5.0, `docs/TU_VAN_GOI_LAI.md`): `tu_van` thêm `trang_thai` (cho_thanh_toan | cho_goi | da_tu_van | khong_lien_lac | huy), `hinh_thuc` (goi | nhan | video), `cau_hoi`, `la_khach_chon`, `nhan_luc`, `cho_tu_luc`, `bao_bac_si_luc`, `bao_qua_han_luc`, `ket_thuc_luc`; `thanh_toan.tu_van_id` (tiền gọi thêm bác sĩ); `tu_van_lan_goi` (mỗi lần gọi: kết quả, ghi chú); `xem_ho_so_log` (ai mở hồ sơ khách); `thong_bao.tu_van_id`; `lich_dat_log.hanh_dong` thêm goi_them_bac_si, huy_goi_them_bac_si. Cấu hình giờ hành chính trong `cau_hinh_he_thong`: gio_lam_sang, gio_lam_chieu (dạng HH:MM-HH:MM), lam_thu_7, lam_chu_nhat (1/0), tu_van_cho_toi_da_phut, tu_van_so_lan_goi.
 
-**Hệ thống**: `thong_bao`, `thiet_bi` (nhận thông báo đẩy), `otp_ma` (chỉ lưu mã đã băm), `dang_nhap_log` (sai 5 lần khoá 15 phút), `loi_app`.
+**Hệ thống**: `thong_bao`, `thiet_bi` (nhận thông báo đẩy), `otp_ma` (chỉ lưu mã đã băm), `zalo_ma_truy_cap` (mã truy cập và mã làm mới Zalo OA, 0.7.0), `dang_nhap_log` (sai 5 lần khoá 15 phút), `loi_app`.
 
 ## 3. Trạng thái lịch đặt (thứ tự cứng)
 
@@ -86,7 +86,7 @@ Từ cho_goi đến da_chot_dv (chưa thu tiền): → huy (có lý do). Đã th
 | lich_dat_tra_loi (sức khỏe) | của mình | chỉ qua `suc_khoe_xem()` khi là người chăm sóc/lấy mẫu được giao, có ghi nhật ký | như cột trái |
 | khach_hang | của mình | tất cả | khách của lịch được giao |
 | ky_bao_cao_ct | không | tổ trưởng, kế toán, quản trị | phần của mình |
-| otp_ma, dang_nhap_log | không | không | không (chỉ hàm máy chủ) |
+| otp_ma, dang_nhap_log, zalo_ma_truy_cap | không | không | không (chỉ hàm máy chủ) |
 
 Ghi dữ liệu: không bảng nghiệp vụ nào cho ghi thẳng. Mọi bước đi qua hàm SQL (tệp 0.2.0), hàm tự kiểm vai trò, trạng thái và ghi `lich_dat_log` trong cùng giao dịch.
 

@@ -2,6 +2,20 @@
 
 Mới nhất ở trên. Số theo chính.phụ.vá (docs/QUY_UOC.md mục 7). Chưa có bản dùng thật; mọi bản 0.x chỉ chạy trên dữ liệu giả.
 
+## 0.7.0 (30/12/2026)
+
+**Thêm (anh Linh chốt 30/12: đăng ký bằng mã nhắn qua Zalo)**
+- Gửi OTP qua Zalo OA (ZNS) dựng sẵn, chờ OA của bệnh viện. Khoá Zalo nạp bằng `nap-zalo.sh` trên máy chủ, không qua chat. Hướng dẫn và mẫu tin ZNS: `docs/ZALO_OA.md`.
+- Máy chủ tự làm mới mã truy cập Zalo trước khi hết hạn 30 phút, mỗi lúc một lượt; mã hỏng giữa chừng thì làm mới và gửi lại một lần. Bảng `zalo_ma_truy_cap` (chỉ edge function đọc ghi).
+- Zalo không gửi được: báo "Không gửi được mã qua Zalo".
+- Gửi thử chỉ tới quản trị viên OA (`ZALO_ZNS_CHE_DO=development`).
+
+**Đổi**
+- Mất mạng hoặc máy chủ không trả lời: app báo "Không kết nối được máy chủ" thay cho câu kỹ thuật "TypeError: Failed to fetch". Nhật ký lỗi vẫn ghi câu gốc.
+
+**Chưa đổi**
+- Vẫn kênh giả, chế độ thử, khoá IP phần khách. Bật Zalo khi OA gửi thử đạt (`docs/ZALO_OA.md` mục 5).
+
 ## 0.6.3 (30/12/2026)
 
 **Đổi (anh Linh yêu cầu 30/12)**

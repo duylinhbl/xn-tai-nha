@@ -38,15 +38,7 @@ Nhân viên thử (đăng nhập nhân viên, "QLHC giả" trên chính máy ch�
 
 ## Gửi OTP qua Zalo (chưa bật)
 
-Phần mã đã sẵn (`supabase/functions/_chung/otp_kenh.ts`). Để bật cần:
-
-1. **Zalo Official Account của bệnh viện, đã xác thực** (OA doanh nghiệp).
-2. **Mẫu tin ZNS loại OTP** được Zalo duyệt, có tham số tên `otp` (khác tên thì đặt `ZALO_ZNS_TEN_THAM_SO`).
-3. **Phí**: Zalo tính theo mỗi tin ZNS gửi thành công, theo bảng giá Zalo Business lúc đăng ký; cần nạp tiền vào tài khoản ZNS của OA.
-4. Đặt 2 khoá bí mật cho edge function: `ZALO_OA_ACCESS_TOKEN`, `ZALO_ZNS_TEMPLATE_OTP`.
-5. Đổi `otp_kenh` trong `cau_hinh_he_thong` từ `gia` sang `zalo`.
-
-Còn thiếu: access token của OA hết hạn sau một thời gian; bản này chưa tự làm mới token (sẽ làm khi có OA thật để thử).
+Dựng sẵn từ 0.7.0, chờ Zalo OA của bệnh viện. Các bước, mẫu tin ZNS, cách nạp khoá: `docs/ZALO_OA.md`.
 
 ## Trước khi dùng thật
 
